@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VerbUp — 100 verbos em inglês</title>
+<meta name="description" content="Treine presente, passado e particípio dos 100 verbos mais usados em inglês, com áudio e fonética.">
+<meta name="theme-color" content="#07101e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-512.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VerbUp">
+<style>
+:root{
+  --bg:#17191d; --bg2:#1e2127; --card:#23262e; --card2:#2a2e37;
+  --line:#363b46; --text:#f2f3f5; --muted:#a7adb9; --amber:#f5a623;
+  --amber2:#ffc65c; --green:#3ecf7a; --red:#ff6b5e;
+  --radius:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  padding-bottom:env(safe-area-inset-bottom)}
+button{font-family:inherit;cursor:pointer}
+input{font-family:inherit}
+
+/* ---------- Capa: só VerbUp + onda de voz animada ---------- */
+#cover{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;padding:24px;
+  background:radial-gradient(90% 55% at 50% 55%,#183a5c,#07101e 75%);
+  cursor:pointer;transition:opacity .35s ease}
+#cover.hidden{opacity:0;pointer-events:none}
+#cover h1{font-size:clamp(64px,16.5vw,110px);margin:0;letter-spacing:-.02em;
+  font-weight:900;line-height:1;color:#f2f3f5}
+#cover h1 .up{color:#2dd4bf}
+.cover-wave{display:flex;align-items:center;justify-content:center;
+  gap:min(6px,1vw);height:34vh;max-height:300px;margin-top:6vh}
+.cover-wave i{display:block;width:min(7px,1.55vw);border-radius:4px;flex:none;
+  background:linear-gradient(180deg,#38bdf8,#2dd4bf);
+  box-shadow:0 0 14px rgba(45,212,191,.35);
+  animation:wave-pulse 2.6s ease-in-out infinite alternate;will-change:transform}
+@keyframes wave-pulse{from{transform:scaleY(.72)}to{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){.cover-wave i{animation:none}}
+.credit{position:absolute;bottom:calc(34px + env(safe-area-inset-bottom));
+  color:#b2bac6;font-size:15px;letter-spacing:.06em}
+.credit b{color:#f2f3f5;font-weight:600}
+
+/* ---------- App ---------- */
+#app{display:none;max-width:760px;margin:0 auto;padding:0 14px 40px}
+#app.open{display:block}
+header.top{position:sticky;top:0;z-index:20;background:rgba(23,25,29,.96);
+  backdrop-filter:blur(8px);padding:calc(10px + env(safe-area-inset-top)) 2px 10px;
+  border-bottom:1px solid var(--line)}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.logo{font-size:26px;font-weight:800}
+.logo .up{color:var(--amber)}
+.progress-box{text-align:right}
+.progress-num{font-weight:800;font-size:17px}
+.progress-num .of{color:var(--muted);font-weight:600}
+.progress-label{color:var(--muted);font-size:12px}
+.progress-bar{height:8px;background:var(--card2);border-radius:99px;margin-top:10px;overflow:hidden}
+.progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--amber),var(--amber2));
+  border-radius:99px;transition:width .35s ease}
+
+.explain{background:var(--bg2);border:1px solid var(--line);border-left:4px solid var(--amber);
+  border-radius:var(--radius);padding:13px 15px;margin:16px 0 12px;font-size:15px;line-height:1.55}
+.explain b{color:var(--amber2)}
+.explain p{margin:0 0 7px}.explain p:last-child{margin:0}
+
+.controls{background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius);
+  padding:13px 15px;margin-bottom:12px}
+.search{width:100%;padding:13px 15px;font-size:17px;border-radius:12px;
+  border:1px solid var(--line);background:var(--card);color:var(--text);outline:none}
+.search:focus{border-color:var(--amber)}
+.filters{display:flex;gap:8px;margin-top:11px}
+.filters button{flex:1;padding:10px 4px;border-radius:999px;border:1px solid var(--line);
+  background:var(--card);color:var(--muted);font-size:15px;font-weight:700}
+.filters button.active{background:var(--amber);border-color:var(--amber);color:#1a1405}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.slider label{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);
+  font-weight:700;margin-bottom:6px}
+.slider label output{color:var(--amber2);font-size:14px}
+.slider input[type=range]{width:100%;accent-color:var(--amber);height:28px}
+.play-row{display:flex;gap:10px;margin-top:12px}
+.btn-play-all{flex:1;background:var(--amber);color:#1a1405;border:none;border-radius:12px;
+  padding:14px 10px;font-size:16px;font-weight:800}
+.btn-stop{background:var(--card2);color:var(--text);border:1px solid var(--line);
+  border-radius:12px;padding:14px 20px;font-size:16px;font-weight:800}
+.btn-stop:disabled{opacity:.4}
+#status{min-height:20px;color:var(--amber2);font-size:14px;font-weight:700;margin-top:9px}
+#error{display:none;background:#3a1f1c;border:1px solid var(--red);color:#ffd9d4;
+  border-radius:12px;padding:11px 14px;margin-bottom:12px;font-size:15px;line-height:1.45}
+#error.show{display:block}
+
+.count-line{color:var(--muted);font-size:14px;margin:4px 2px 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:14px;margin-bottom:12px;scroll-margin-top:120px}
+.card.playing-card{border-color:var(--amber)}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:11px}
+.verb-title{font-size:16px;color:var(--muted);line-height:1.35}
+.verb-title .num{color:var(--amber);font-weight:800}
+.verb-title .tr{color:var(--text);font-weight:700;font-size:17px}
+.btn-trained{flex:none;border:1px solid var(--line);background:var(--card2);color:var(--muted);
+  border-radius:999px;padding:8px 13px;font-size:14px;font-weight:700}
+.btn-trained.done{background:rgba(62,207,122,.16);border-color:var(--green);color:var(--green)}
+.forms{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.slot{background:var(--bg2);border:1px solid var(--line);border-radius:12px;
+  padding:9px 6px 10px;text-align:center;transition:background .15s,border-color .15s}
+.slot .slot-label{font-size:11px;letter-spacing:1px;text-transform:uppercase;
+  color:var(--muted);font-weight:800;margin-bottom:5px}
+.form-btn{display:block;width:100%;background:none;border:none;color:var(--text);
+  font-size:clamp(17px,5vw,22px);font-weight:800;padding:4px 2px;border-radius:8px;line-height:1.2}
+.form-btn:active{background:var(--card2)}
+.form-btn .spk{color:var(--amber);font-size:.72em;vertical-align:2px}
+.phon{color:var(--muted);font-size:14px;margin-top:1px}
+.slot.playing{background:rgba(245,166,35,.18);border-color:var(--amber)}
+.slot.playing .form-btn{color:var(--amber2)}
+.btn-repeat{width:100%;margin-top:10px;background:var(--card2);border:1px solid var(--line);
+  color:var(--text);border-radius:12px;padding:12px;font-size:15px;font-weight:800}
+.btn-repeat:active{border-color:var(--amber);color:var(--amber2)}
+.empty{text-align:center;color:var(--muted);padding:44px 16px;font-size:16px;line-height:1.6}
+footer.note{color:var(--muted);font-size:13px;text-align:center;line-height:1.6;padding:8px 10px 0}
+</style>
+</head>
+<body>
+
+<!-- ================= CAPA ================= -->
+<div id="cover" role="button" aria-label="Entrar no VerbUp">
+  <h1>Verb<span class="up">Up</span></h1>
+  <div class="cover-wave" aria-hidden="true">
+    <i style="height:50%;animation-delay:-1.26s"></i>
+    <i style="height:30%;animation-delay:-1.19s"></i>
+    <i style="height:50%;animation-delay:-1.12s"></i>
+    <i style="height:47%;animation-delay:-1.05s"></i>
+    <i style="height:40%;animation-delay:-0.98s"></i>
+    <i style="height:61%;animation-delay:-0.91s"></i>
+    <i style="height:23%;animation-delay:-0.84s"></i>
+    <i style="height:69%;animation-delay:-0.77s"></i>
+    <i style="height:35%;animation-delay:-0.70s"></i>
+    <i style="height:66%;animation-delay:-0.63s"></i>
+    <i style="height:60%;animation-delay:-0.56s"></i>
+    <i style="height:52%;animation-delay:-0.49s"></i>
+    <i style="height:79%;animation-delay:-0.42s"></i>
+    <i style="height:27%;animation-delay:-0.35s"></i>
+    <i style="height:88%;animation-delay:-0.28s"></i>
+    <i style="height:40%;animation-delay:-0.21s"></i>
+    <i style="height:84%;animation-delay:-0.14s"></i>
+    <i style="height:72%;animation-delay:-0.07s"></i>
+    <i style="height:64%;animation-delay:0.00s"></i>
+    <i style="height:91%;animation-delay:0.07s"></i>
+    <i style="height:30%;animation-delay:0.14s"></i>
+    <i style="height:91%;animation-delay:0.21s"></i>
+    <i style="height:37%;animation-delay:0.28s"></i>
+    <i style="height:77%;animation-delay:0.35s"></i>
+    <i style="height:61%;animation-delay:0.42s"></i>
+    <i style="height:54%;animation-delay:0.49s"></i>
+    <i style="height:73%;animation-delay:0.56s"></i>
+    <i style="height:28%;animation-delay:0.63s"></i>
+    <i style="height:72%;animation-delay:0.70s"></i>
+    <i style="height:31%;animation-delay:0.77s"></i>
+    <i style="height:61%;animation-delay:0.84s"></i>
+    <i style="height:47%;animation-delay:0.91s"></i>
+    <i style="height:44%;animation-delay:0.98s"></i>
+    <i style="height:55%;animation-delay:1.05s"></i>
+    <i style="height:25%;animation-delay:1.12s"></i>
+    <i style="height:53%;animation-delay:1.19s"></i>
+    <i style="height:25%;animation-delay:1.26s"></i>
+  </div>
+  <div class="credit">Desenvolvido por <b>Matheus Bruno</b></div>
+</div>
+
+<!-- ================= APP ================= -->
+<main id="app">
+  <header class="top">
+    <div class="top-row">
+      <div class="logo">Verb<span class="up">Up</span></div>
+      <div class="progress-box">
+        <div class="progress-num"><span id="progressNum">0</span><span class="of">/100</span></div>
+        <div class="progress-label">verbos treinados</div>
+      </div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  </header>
+
+  <section class="explain">
+    <p><b>Como usar:</b> toque numa forma para ouvir só ela. Depois use
+    <b>“Ouvir e repetir as 3 formas”</b> e repita em voz alta na pausa.</p>
+    <p><b>Particípio</b> é a forma que vai com <b>have/has</b>:
+    <b>I have seen</b> = eu vi · <b>She has gone</b> = ela foi.</p>
+    <p><b>Futuro</b> é fácil: <b>will + presente</b> —
+    <b>I will go</b> = eu irei / eu vou. Por isso aqui treinamos as 3 formas base.</p>
+  </section>
+
+  <section class="controls">
+    <input class="search" id="search" type="search" inputmode="search"
+      placeholder="Buscar verbo ou tradução… (ex.: gone, ver)" aria-label="Buscar verbo ou tradução">
+    <div class="filters" role="group" aria-label="Filtro">
+      <button type="button" data-filter="all" class="active">Todos</button>
+      <button type="button" data-filter="trained">Treinados</button>
+      <button type="button" data-filter="untrained">Não treinados</button>
+    </div>
+    <div class="sliders">
+      <div class="slider">
+        <label for="speed">Velocidade <output id="speedOut">1,00×</output></label>
+        <input type="range" id="speed" min="0.7" max="1.15" step="0.05" value="1">
+      </div>
+      <div class="slider">
+        <label for="pause">Pausa p/ repetir <output id="pauseOut">2,0 s</output></label>
+        <input type="range" id="pause" min="1" max="4" step="0.5" value="2">
+      </div>
+    </div>
+    <div class="play-row">
+      <button type="button" class="btn-play-all" id="playAll">▶ Tocar todos e repetir</button>
+      <button type="button" class="btn-stop" id="stop" disabled>■ Parar</button>
+    </div>
+    <div id="status" aria-live="polite"></div>
+  </section>
+
+  <div id="error" role="alert"></div>
+  <div class="count-line" id="countLine"></div>
+  <section id="list"></section>
+
+  <footer class="note">
+    A fonética entre parênteses é uma ajuda de pronúncia em português.<br>
+    Desenvolvido por Matheus Bruno
+  </footer>
+</main>
+
+<audio id="player" preload="auto"></audio>
+
+<script>
+"use strict";
+/* [presente, passado, particípio, tradução, fon. presente, fon. passado, fon. particípio] */
+var VERBS = [["be","was / were","been","ser / estar","bí","uóz / uâr","bín"],["have","had","had","ter","rév","réd","réd"],["do","did","done","fazer","dú","díd","dân"],["say","said","said","dizer","sêi","séd","séd"],["go","went","gone","ir","gôu","uént","gón"],["get","got","gotten","pegar / conseguir","guét","gót","gó-ten"],["make","made","made","fazer / criar","mêik","mêid","mêid"],["know","knew","known","saber / conhecer","nôu","niú","nôun"],["take","took","taken","pegar / levar","têik","tuk","têi-ken"],["see","saw","seen","ver","sí","só","sín"],["come","came","come","vir","câm","kêim","câm"],["think","thought","thought","pensar / achar","thínk","thót","thót"],["look","looked","looked","olhar","luk","lukt","lukt"],["want","wanted","wanted","querer","uónt","uón-ted","uón-ted"],["give","gave","given","dar","guív","guêiv","guí-ven"],["use","used","used","usar","iúz","iúzd","iúzd"],["find","found","found","encontrar / achar","fáind","fáund","fáund"],["tell","told","told","contar / dizer a alguém","tél","tôuld","tôuld"],["work","worked","worked","trabalhar / funcionar","uârk","uârkt","uârkt"],["call","called","called","chamar / ligar","cól","cóld","cóld"],["try","tried","tried","tentar","trái","tráid","tráid"],["ask","asked","asked","perguntar / pedir","ésk","éskt","éskt"],["need","needed","needed","precisar","níd","ní-ded","ní-ded"],["feel","felt","felt","sentir","fíl","félt","félt"],["become","became","become","tornar-se / virar","bi-câm","bi-kêim","bi-câm"],["leave","left","left","sair / deixar","lív","léft","léft"],["put","put","put","colocar / pôr","put","put","put"],["mean","meant","meant","significar / querer dizer","mín","mént","mént"],["keep","kept","kept","manter / continuar","kíp","képt","képt"],["let","let","let","deixar / permitir","lét","lét","lét"],["begin","began","begun","começar","bi-guín","bi-guén","bi-gân"],["seem","seemed","seemed","parecer","sím","símd","símd"],["help","helped","helped","ajudar","rélp","rélpt","rélpt"],["talk","talked","talked","falar / conversar","tók","tókt","tókt"],["turn","turned","turned","virar / girar","târn","târnd","târnd"],["start","started","started","começar / iniciar","stárt","stár-ted","stár-ted"],["show","showed","shown","mostrar","chôu","chôud","chôun"],["hear","heard","heard","ouvir / escutar","rír","rârd","rârd"],["play","played","played","jogar / brincar / tocar","plêi","plêid","plêid"],["run","ran","run","correr","rân","rén","rân"],["move","moved","moved","mover / mudar","múv","múvd","múvd"],["like","liked","liked","gostar","láik","láikt","láikt"],["live","lived","lived","viver / morar","lív","lívd","lívd"],["bring","brought","brought","trazer","bríng","brót","brót"],["happen","happened","happened","acontecer","ré-pen","ré-pend","ré-pend"],["write","wrote","written","escrever","ráit","rôut","rí-ten"],["sit","sat","sat","sentar","sít","sét","sét"],["stand","stood","stood","ficar de pé","sténd","stud","stud"],["lose","lost","lost","perder","lúz","lóst","lóst"],["pay","paid","paid","pagar","pêi","pêid","pêid"],["meet","met","met","encontrar / conhecer pessoalmente","mít","mét","mét"],["include","included","included","incluir","in-clúd","in-clú-ded","in-clú-ded"],["continue","continued","continued","continuar","con-tí-niu","con-tí-niud","con-tí-niud"],["set","set","set","colocar / definir / ajustar","sét","sét","sét"],["learn","learned","learned","aprender","lârn","lârnd","lârnd"],["change","changed","changed","mudar / trocar","tchêindj","tchêindjd","tchêindjd"],["lead","led","led","liderar / conduzir","líd","léd","léd"],["understand","understood","understood","entender","ân-der-sténd","ân-der-stud","ân-der-stud"],["watch","watched","watched","assistir / observar","uótch","uótcht","uótcht"],["follow","followed","followed","seguir","fó-lou","fó-loud","fó-loud"],["stop","stopped","stopped","parar","stóp","stópt","stópt"],["create","created","created","criar","cri-êit","cri-êi-ted","cri-êi-ted"],["speak","spoke","spoken","falar","spík","spôuk","spôu-ken"],["read","read","read","ler","ríd","réd","réd"],["allow","allowed","allowed","permitir","a-láu","a-láud","a-láud"],["add","added","added","adicionar / somar","éd","é-ded","é-ded"],["spend","spent","spent","gastar / passar (tempo)","spénd","spént","spént"],["grow","grew","grown","crescer","grôu","grú","grôun"],["open","opened","opened","abrir","ôu-pen","ôu-pend","ôu-pend"],["walk","walked","walked","andar / caminhar","uók","uókt","uókt"],["win","won","won","vencer / ganhar","uín","uân","uân"],["offer","offered","offered","oferecer","ó-fer","ó-ferd","ó-ferd"],["remember","remembered","remembered","lembrar","ri-mém-ber","ri-mém-berd","ri-mém-berd"],["love","loved","loved","amar / adorar","lâv","lâvd","lâvd"],["consider","considered","considered","considerar","con-sí-der","con-sí-derd","con-sí-derd"],["appear","appeared","appeared","aparecer / parecer","a-pír","a-pírd","a-pírd"],["buy","bought","bought","comprar","bái","bót","bót"],["wait","waited","waited","esperar / aguardar","uêit","uêi-ted","uêi-ted"],["serve","served","served","servir","sârv","sârvd","sârvd"],["die","died","died","morrer","dái","dáid","dáid"],["send","sent","sent","enviar / mandar","sénd","sént","sént"],["expect","expected","expected","esperar (prever) / aguardar","ecs-péct","ecs-péc-ted","ecs-péc-ted"],["build","built","built","construir","bíld","bílt","bílt"],["stay","stayed","stayed","ficar / permanecer","stêi","stêid","stêid"],["fall","fell","fallen","cair","fól","fél","fó-len"],["cut","cut","cut","cortar","cât","cât","cât"],["reach","reached","reached","alcançar / chegar a","rítch","rítcht","rítcht"],["kill","killed","killed","matar","kíl","kíld","kíld"],["remain","remained","remained","permanecer / continuar","ri-mêin","ri-mêind","ri-mêind"],["suggest","suggested","suggested","sugerir","sa-djést","sa-djés-ted","sa-djés-ted"],["raise","raised","raised","levantar / aumentar","rêiz","rêizd","rêizd"],["pass","passed","passed","passar","pés","pést","pést"],["sell","sold","sold","vender","sél","sôuld","sôuld"],["require","required","required","exigir / requerer","ri-cuái-er","ri-cuái-erd","ri-cuái-erd"],["report","reported","reported","relatar / reportar","ri-pórt","ri-pór-ted","ri-pór-ted"],["decide","decided","decided","decidir","di-sáid","di-sái-ded","di-sái-ded"],["pull","pulled","pulled","puxar","pul","puld","puld"],["return","returned","returned","voltar / retornar / devolver","ri-târn","ri-târnd","ri-târnd"],["explain","explained","explained","explicar","ecs-plêin","ecs-plêind","ecs-plêind"],["hope","hoped","hoped","esperar (desejar) / ter esperança","rôup","rôupt","rôupt"]];
+var SLOT_LABELS = ["Presente","Passado","Particípio"];
+var LS_TRAINED = "verbup-trained-v1";
+var LS_SETTINGS = "verbup-settings-v1";
+
+var $ = function(id){ return document.getElementById(id); };
+var player = $("player");
+var trained = loadTrained();
+var settings = loadSettings();
+var filter = "all";
+var playToken = 0;          // incrementa para cancelar qualquer sequência
+var playing = false;
+
+function loadTrained(){
+  try{
+    var raw = JSON.parse(localStorage.getItem(LS_TRAINED) || "[]");
+    return new Set(Array.isArray(raw) ? raw : []);
+  }catch(e){ return new Set(); }
+}
+function saveTrained(){
+  try{ localStorage.setItem(LS_TRAINED, JSON.stringify(Array.from(trained))); }catch(e){}
+}
+function loadSettings(){
+  var s = {speed:1, pause:2};
+  try{
+    var raw = JSON.parse(localStorage.getItem(LS_SETTINGS) || "{}");
+    if (raw.speed >= 0.7 && raw.speed <= 1.15) s.speed = raw.speed;
+    if (raw.pause >= 1 && raw.pause <= 4) s.pause = raw.pause;
+  }catch(e){}
+  return s;
+}
+function saveSettings(){
+  try{ localStorage.setItem(LS_SETTINGS, JSON.stringify(settings)); }catch(e){}
+}
+function fmt(n){ return n.toFixed(2).replace(".",",").replace(/0$/,""); }
+function norm(s){
+  return (s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+}
+
+/* Variantes de uma forma: "was / were" vira duas; áudio de cada uma. */
+function variants(verb, slot){
+  var texts = verb[slot].split(" / ");
+  var phons = verb[4+slot].split(" / ");
+  return texts.map(function(t,i){
+    var file;
+    if (t === "read") file = (slot === 0) ? "read-present" : "read-past";
+    else file = t;
+    return {text:t, phon:phons[i] || phons[0], src:"audio/" + file + ".mp3"};
+  });
+}
+
+/* ---------- render ---------- */
+function visibleIndexes(){
+  var q = norm($("search").value.trim());
+  var out = [];
+  VERBS.forEach(function(v,i){
+    if (filter === "trained" && !trained.has(v[0])) return;
+    if (filter === "untrained" && trained.has(v[0])) return;
+    if (q){
+      var hay = norm([v[0],v[1],v[2],v[3],v[4],v[5],v[6]].join(" "));
+      if (hay.indexOf(q) === -1) return;
+    }
+    out.push(i);
+  });
+  return out;
+}
+
+function render(){
+  var list = $("list");
+  var idx = visibleIndexes();
+  list.innerHTML = "";
+  $("countLine").textContent = idx.length === 100
+    ? "100 verbos — do mais usado para o menos usado."
+    : "Mostrando " + idx.length + (idx.length === 1 ? " verbo." : " verbos.");
+
+  if (!idx.length){
+    var empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = filter === "trained"
+      ? "Nenhum verbo marcado como treinado ainda. Toque em “Marcar treinado” num verbo para ele aparecer aqui."
+      : "Nenhum verbo encontrado. Tente outra busca.";
+    list.appendChild(empty);
+    return;
+  }
+
+  idx.forEach(function(i){
+    var v = VERBS[i];
+    var card = document.createElement("article");
+    card.className = "card";
+    card.id = "card-" + v[0];
+    card.dataset.index = i;
+
+    var head = document.createElement("div");
+    head.className = "card-head";
+    var title = document.createElement("div");
+    title.className = "verb-title";
+    title.innerHTML = '<span class="num">' + (i+1) + '.</span> <span class="tr"></span>';
+    title.querySelector(".tr").textContent = v[3];
+    var btnT = document.createElement("button");
+    btnT.type = "button";
+    btnT.className = "btn-trained" + (trained.has(v[0]) ? " done" : "");
+    btnT.textContent = trained.has(v[0]) ? "✓ Treinado" : "Marcar treinado";
+    btnT.setAttribute("aria-pressed", trained.has(v[0]) ? "true" : "false");
+    btnT.addEventListener("click", function(){
+      if (trained.has(v[0])) trained.delete(v[0]); else trained.add(v[0]);
+      saveTrained(); updateProgress();
+      if (filter !== "all") render();
+      else {
+        btnT.className = "btn-trained" + (trained.has(v[0]) ? " done" : "");
+        btnT.textContent = trained.has(v[0]) ? "✓ Treinado" : "Marcar treinado";
+        btnT.setAttribute("aria-pressed", trained.has(v[0]) ? "true" : "false");
+      }
+    });
+    head.appendChild(title); head.appendChild(btnT);
+    card.appendChild(head);
+
+    var forms = document.createElement("div");
+    forms.className = "forms";
+    [0,1,2].forEach(function(slot){
+      var slotEl = document.createElement("div");
+      slotEl.className = "slot";
+      slotEl.dataset.slot = slot;
+      var lab = document.createElement("div");
+      lab.className = "slot-label";
+      lab.textContent = SLOT_LABELS[slot];
+      slotEl.appendChild(lab);
+      variants(v, slot).forEach(function(form){
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "form-btn";
+        b.dataset.src = form.src;
+        b.innerHTML = '<span class="spk">▶</span> ';
+        b.appendChild(document.createTextNode(form.text));
+        b.setAttribute("aria-label", "Ouvir " + form.text + " (" + SLOT_LABELS[slot].toLowerCase() + " de " + v[0] + ")");
+        b.addEventListener("click", function(){ playSingle(i, slot, form, slotEl); });
+        slotEl.appendChild(b);
+        var ph = document.createElement("div");
+        ph.className = "phon";
+        ph.textContent = "(" + form.phon + ")";
+        slotEl.appendChild(ph);
+      });
+      forms.appendChild(slotEl);
+    });
+    card.appendChild(forms);
+
+    var btnR = document.createElement("button");
+    btnR.type = "button";
+    btnR.className = "btn-repeat";
+    btnR.textContent = "▶ Ouvir e repetir as 3 formas";
+    btnR.addEventListener("click", function(){ playVerb(i, true); });
+    card.appendChild(btnR);
+
+    list.appendChild(card);
+  });
+}
+
+function updateProgress(){
+  $("progressNum").textContent = trained.size;
+  $("progressFill").style.width = trained.size + "%";
+}
+
+/* ---------- áudio ---------- */
+function showError(msg){
+  var e = $("error");
+  e.textContent = msg;
+  e.className = "show";
+}
+function clearError(){ $("error").className = ""; $("error").textContent = ""; }
+function setStatus(msg){ $("status").textContent = msg || ""; }
+function clearHighlights(){
+  document.querySelectorAll(".slot.playing").forEach(function(el){ el.classList.remove("playing"); });
+  document.querySelectorAll(".card.playing-card").forEach(function(el){ el.classList.remove("playing-card"); });
+}
+function setPlayingUI(on){
+  playing = on;
+  $("stop").disabled = !on;
+  if (!on){ clearHighlights(); setStatus(""); }
+}
+
+/* Toca um arquivo AGORA (play() síncrono no toque) e resolve quando terminar,
+   der erro ou for cancelado. Nunca rejeita: sequência não trava em áudio faltando. */
+function playFile(form, slotEl, token){
+  return new Promise(function(resolve){
+    clearHighlights();
+    if (slotEl) slotEl.classList.add("playing");
+    var done = false;
+    function finish(ok){
+      if (done) return; done = true;
+      player.removeEventListener("ended", onEnded);
+      player.removeEventListener("error", onError);
+      resolve(ok);
+    }
+    function onEnded(){ finish(true); }
+    function onError(){
+      if (token === playToken)
+        showError("Não consegui tocar o áudio de “" + form.text + "” (" + form.src +
+          "). Confira sua conexão e tente de novo.");
+      finish(false);
+    }
+    player.addEventListener("ended", onEnded);
+    player.addEventListener("error", onError);
+    player.src = form.src;
+    player.playbackRate = settings.speed;
+    var p;
+    try{ p = player.play(); }catch(e){ onError(); return; }
+    if (p && p.catch) p.catch(function(){ if (token === playToken) onError(); else finish(false); });
+    /* vigia de cancelamento: se o token mudar, resolve para a sequência encerrar */
+    (function watch(){
+      if (done) return;
+      if (token !== playToken){ finish(false); return; }
+      setTimeout(watch, 120);
+    })();
+  });
+}
+function sleep(ms, token){
+  return new Promise(function(resolve){
+    var t0 = Date.now();
+    (function tick(){
+      if (token !== playToken || Date.now() - t0 >= ms) return resolve();
+      setTimeout(tick, 80);
+    })();
+  });
+}
+
+function playSingle(i, slot, form, slotEl){
+  var token = ++playToken;
+  clearError();
+  setPlayingUI(true);
+  setStatus("Ouvindo: " + form.text + " (" + form.phon + ")");
+  /* playFile chama player.play() de forma síncrona, ainda dentro do toque */
+  playFile(form, slotEl, token).then(function(){
+    if (token === playToken) setPlayingUI(false);
+  });
+}
+
+function playVerb(i, standalone){
+  var token = ++playToken;
+  clearError();
+  setPlayingUI(true);
+  return runVerb(i, token).then(function(){
+    if (standalone && token === playToken) setPlayingUI(false);
+  });
+}
+
+function runVerb(i, token){
+  var v = VERBS[i];
+  var card = $("card-" + v[0]);
+  if (card) card.classList.add("playing-card");
+  var chain = Promise.resolve();
+  [0,1,2].forEach(function(slot){
+    variants(v, slot).forEach(function(form, vi){
+      chain = chain.then(function(){
+        if (token !== playToken) return;
+        var slotEl = card ? card.querySelector('.slot[data-slot="' + slot + '"]') : null;
+        setStatus(v[0] + " — " + SLOT_LABELS[slot].toLowerCase() + ": " + form.text +
+          " (" + form.phon + ") · repita em voz alta");
+        return playFile(form, slotEl, token);
+      }).then(function(){
+        if (token !== playToken) return;
+        /* pausa de repetição entre formas; entre was/were, pausa curta */
+        var isLastVariant = vi === variants(v, slot).length - 1;
+        var isLastSlot = slot === 2;
+        if (isLastSlot && isLastVariant) return;
+        return sleep(isLastVariant ? settings.pause * 1000 : 600, token);
+      });
+    });
+  });
+  return chain.then(function(){
+    if (card) card.classList.remove("playing-card");
+  });
+}
+
+function playAll(){
+  var idx = visibleIndexes();
+  if (!idx.length){ showError("Nenhum verbo na lista atual para tocar. Limpe a busca ou mude o filtro."); return; }
+  var token = ++playToken;
+  clearError();
+  setPlayingUI(true);
+  var chain = Promise.resolve();
+  idx.forEach(function(i, pos){
+    chain = chain.then(function(){
+      if (token !== playToken) return;
+      var card = $("card-" + VERBS[i][0]);
+      if (card) card.scrollIntoView({behavior:"smooth", block:"center"});
+      setStatus("Tocando " + (pos+1) + " de " + idx.length + ": " + VERBS[i][0]);
+      return runVerb(i, token);
+    }).then(function(){
+      if (token !== playToken || pos === idx.length - 1) return;
+      return sleep(settings.pause * 1000, token);
+    });
+  });
+  chain.then(function(){
+    if (token === playToken){
+      setPlayingUI(false);
+      setStatus("Fim da lista. Bom treino!");
+    }
+  });
+}
+
+function stopAll(){
+  playToken++;
+  try{ player.pause(); }catch(e){}
+  setPlayingUI(false);
+}
+
+/* ---------- controles ---------- */
+$("cover").addEventListener("click", function(){
+  $("cover").classList.add("hidden");
+  $("app").classList.add("open");
+  window.scrollTo(0,0);
+});
+$("search").addEventListener("input", function(){ stopAll(); render(); });
+document.querySelectorAll(".filters button").forEach(function(b){
+  b.addEventListener("click", function(){
+    document.querySelectorAll(".filters button").forEach(function(x){ x.classList.remove("active"); });
+    b.classList.add("active");
+    filter = b.dataset.filter;
+    stopAll(); render();
+  });
+});
+function applySettingsUI(){
+  $("speed").value = settings.speed;
+  $("pause").value = settings.pause;
+  $("speedOut").textContent = fmt(settings.speed) + "×";
+  $("pauseOut").textContent = fmt(settings.pause) + " s";
+}
+$("speed").addEventListener("input", function(e){
+  settings.speed = parseFloat(e.target.value);
+  player.playbackRate = settings.speed;
+  applySettingsUI(); saveSettings();
+});
+$("pause").addEventListener("input", function(e){
+  settings.pause = parseFloat(e.target.value);
+  applySettingsUI(); saveSettings();
+});
+$("playAll").addEventListener("click", playAll);
+$("stop").addEventListener("click", stopAll);
+player.addEventListener("error", function(){
+  /* erro fora de sequência (ex.: arquivo faltando) também avisa */
+  if (!playing && player.src)
+    showError("Não consegui tocar este áudio. Confira sua conexão e tente de novo.");
+}, true);
+
+applySettingsUI();
+updateProgress();
+render();
+</script>
+</body>
+</html>
