@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>VerbUp — 100 verbos em inglês</title>
-<meta name="description" content="Treine presente, passado e particípio dos 100 verbos mais usados em inglês, com áudio e fonética.">
+<title>VerbUp — verbos e conectivos em inglês</title>
+<meta name="description" content="Treine os 100 verbos mais usados e 49 conectivos em inglês, com áudio e fonética.">
 <meta name="theme-color" content="#07101e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -123,6 +123,32 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(23,25,29,.96);
   color:var(--text);border-radius:12px;padding:12px;font-size:15px;font-weight:800}
 .btn-repeat:active{border-color:var(--amber);color:var(--amber2)}
 .empty{text-align:center;color:var(--muted);padding:44px 16px;font-size:16px;line-height:1.6}
+.tabs{display:flex;gap:8px;margin-top:12px}
+.tabs button{flex:1;padding:12px 4px;border-radius:12px;border:1px solid var(--line);
+  background:var(--card);color:var(--muted);font-size:16px;font-weight:800}
+.tabs button.active{background:var(--amber);border-color:var(--amber);color:#1a1405}
+.cat-chips{display:none;gap:8px;margin-top:11px;overflow-x:auto;padding-bottom:4px;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none}
+.cat-chips.show{display:flex}
+.cat-chips::-webkit-scrollbar{display:none}
+.cat-chips button{flex:none;padding:8px 13px;border-radius:999px;border:1px solid var(--line);
+  background:var(--card);color:var(--muted);font-size:14px;font-weight:700}
+.cat-chips button.active{background:var(--amber);border-color:var(--amber);color:#1a1405}
+.conn-cat{color:var(--amber);font-weight:800;font-size:13px;letter-spacing:.4px;text-transform:uppercase}
+.conn-uso{display:inline-block;margin-left:7px;padding:2px 8px;border:1px solid var(--line);
+  border-radius:999px;color:var(--muted);font-size:11px;font-weight:700;text-transform:none;letter-spacing:0}
+.conn-form{display:block;width:100%;text-align:left;background:var(--bg2);border:1px solid var(--line);
+  border-radius:12px;padding:12px 14px;color:var(--text)}
+.conn-form .word{font-size:clamp(22px,6vw,28px);font-weight:800;line-height:1.2}
+.conn-form .spk{color:var(--amber);font-size:.65em;vertical-align:3px}
+.conn-form .phon{font-size:16px}
+.conn-form.playing{background:rgba(245,166,35,.18);border-color:var(--amber)}
+.conn-form.playing .word{color:var(--amber2)}
+.conn-pt{font-size:17px;font-weight:700;margin:11px 2px 0}
+.conn-ex{background:var(--bg2);border:1px solid var(--line);border-radius:12px;
+  padding:10px 13px;margin-top:10px;line-height:1.5}
+.conn-ex .ex-en{font-size:16px}
+.conn-ex .ex-pt{color:var(--muted);font-size:14px;margin-top:2px}
 footer.note{color:var(--muted);font-size:13px;text-align:center;line-height:1.6;padding:8px 10px 0}
 </style>
 </head>
@@ -179,20 +205,31 @@ footer.note{color:var(--muted);font-size:13px;text-align:center;line-height:1.6;
     <div class="top-row">
       <div class="logo">Verb<span class="up">Up</span></div>
       <div class="progress-box">
-        <div class="progress-num"><span id="progressNum">0</span><span class="of">/100</span></div>
-        <div class="progress-label">verbos treinados</div>
+        <div class="progress-num"><span id="progressNum">0</span><span class="of" id="progressOf">/100</span></div>
+        <div class="progress-label" id="progressLabel">verbos treinados</div>
       </div>
     </div>
     <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <nav class="tabs" role="tablist" aria-label="Seções do VerbUp">
+      <button type="button" id="tabVerbs" class="active" role="tab" aria-selected="true">Verbos</button>
+      <button type="button" id="tabConns" role="tab" aria-selected="false">Conectivos</button>
+    </nav>
   </header>
 
-  <section class="explain">
+  <section class="explain" id="explainVerbs">
     <p><b>Como usar:</b> toque numa forma para ouvir só ela. Depois use
     <b>“Ouvir e repetir as 3 formas”</b> e repita em voz alta na pausa.</p>
     <p><b>Particípio</b> é a forma que vai com <b>have/has</b>:
     <b>I have seen</b> = eu vi · <b>She has gone</b> = ela foi.</p>
     <p><b>Futuro</b> é fácil: <b>will + presente</b> —
     <b>I will go</b> = eu irei / eu vou. Por isso aqui treinamos as 3 formas base.</p>
+  </section>
+
+  <section class="explain" id="explainConns" hidden>
+    <p><b>Conectivos</b> ligam as ideias da frase: <b>because</b> = porque,
+    <b>but</b> = mas, <b>so</b> = então.</p>
+    <p>Toque num conectivo para ouvir e repita em voz alta. Os marcados
+    <b>“mais usado em texto/relatório”</b> aparecem mais na escrita do que na conversa.</p>
   </section>
 
   <section class="controls">
@@ -203,6 +240,7 @@ footer.note{color:var(--muted);font-size:13px;text-align:center;line-height:1.6;
       <button type="button" data-filter="trained">Treinados</button>
       <button type="button" data-filter="untrained">Não treinados</button>
     </div>
+    <div class="cat-chips" id="catChips" role="group" aria-label="Filtro por função"></div>
     <div class="sliders">
       <div class="slider">
         <label for="speed">Velocidade <output id="speedOut">1,00×</output></label>
@@ -237,12 +275,19 @@ footer.note{color:var(--muted);font-size:13px;text-align:center;line-height:1.6;
 /* [presente, passado, particípio, tradução, fon. presente, fon. passado, fon. particípio] */
 var VERBS = [["be","was / were","been","ser / estar","bí","uóz / uâr","bín"],["have","had","had","ter","rév","réd","réd"],["do","did","done","fazer","dú","díd","dân"],["say","said","said","dizer","sêi","séd","séd"],["go","went","gone","ir","gôu","uént","gón"],["get","got","gotten","pegar / conseguir","guét","gót","gó-ten"],["make","made","made","fazer / criar","mêik","mêid","mêid"],["know","knew","known","saber / conhecer","nôu","niú","nôun"],["take","took","taken","pegar / levar","têik","tuk","têi-ken"],["see","saw","seen","ver","sí","só","sín"],["come","came","come","vir","câm","kêim","câm"],["think","thought","thought","pensar / achar","thínk","thót","thót"],["look","looked","looked","olhar","luk","lukt","lukt"],["want","wanted","wanted","querer","uónt","uón-ted","uón-ted"],["give","gave","given","dar","guív","guêiv","guí-ven"],["use","used","used","usar","iúz","iúzd","iúzd"],["find","found","found","encontrar / achar","fáind","fáund","fáund"],["tell","told","told","contar / dizer a alguém","tél","tôuld","tôuld"],["work","worked","worked","trabalhar / funcionar","uârk","uârkt","uârkt"],["call","called","called","chamar / ligar","cól","cóld","cóld"],["try","tried","tried","tentar","trái","tráid","tráid"],["ask","asked","asked","perguntar / pedir","ésk","éskt","éskt"],["need","needed","needed","precisar","níd","ní-ded","ní-ded"],["feel","felt","felt","sentir","fíl","félt","félt"],["become","became","become","tornar-se / virar","bi-câm","bi-kêim","bi-câm"],["leave","left","left","sair / deixar","lív","léft","léft"],["put","put","put","colocar / pôr","put","put","put"],["mean","meant","meant","significar / querer dizer","mín","mént","mént"],["keep","kept","kept","manter / continuar","kíp","képt","képt"],["let","let","let","deixar / permitir","lét","lét","lét"],["begin","began","begun","começar","bi-guín","bi-guén","bi-gân"],["seem","seemed","seemed","parecer","sím","símd","símd"],["help","helped","helped","ajudar","rélp","rélpt","rélpt"],["talk","talked","talked","falar / conversar","tók","tókt","tókt"],["turn","turned","turned","virar / girar","târn","târnd","târnd"],["start","started","started","começar / iniciar","stárt","stár-ted","stár-ted"],["show","showed","shown","mostrar","chôu","chôud","chôun"],["hear","heard","heard","ouvir / escutar","rír","rârd","rârd"],["play","played","played","jogar / brincar / tocar","plêi","plêid","plêid"],["run","ran","run","correr","rân","rén","rân"],["move","moved","moved","mover / mudar","múv","múvd","múvd"],["like","liked","liked","gostar","láik","láikt","láikt"],["live","lived","lived","viver / morar","lív","lívd","lívd"],["bring","brought","brought","trazer","bríng","brót","brót"],["happen","happened","happened","acontecer","ré-pen","ré-pend","ré-pend"],["write","wrote","written","escrever","ráit","rôut","rí-ten"],["sit","sat","sat","sentar","sít","sét","sét"],["stand","stood","stood","ficar de pé","sténd","stud","stud"],["lose","lost","lost","perder","lúz","lóst","lóst"],["pay","paid","paid","pagar","pêi","pêid","pêid"],["meet","met","met","encontrar / conhecer pessoalmente","mít","mét","mét"],["include","included","included","incluir","in-clúd","in-clú-ded","in-clú-ded"],["continue","continued","continued","continuar","con-tí-niu","con-tí-niud","con-tí-niud"],["set","set","set","colocar / definir / ajustar","sét","sét","sét"],["learn","learned","learned","aprender","lârn","lârnd","lârnd"],["change","changed","changed","mudar / trocar","tchêindj","tchêindjd","tchêindjd"],["lead","led","led","liderar / conduzir","líd","léd","léd"],["understand","understood","understood","entender","ân-der-sténd","ân-der-stud","ân-der-stud"],["watch","watched","watched","assistir / observar","uótch","uótcht","uótcht"],["follow","followed","followed","seguir","fó-lou","fó-loud","fó-loud"],["stop","stopped","stopped","parar","stóp","stópt","stópt"],["create","created","created","criar","cri-êit","cri-êi-ted","cri-êi-ted"],["speak","spoke","spoken","falar","spík","spôuk","spôu-ken"],["read","read","read","ler","ríd","réd","réd"],["allow","allowed","allowed","permitir","a-láu","a-láud","a-láud"],["add","added","added","adicionar / somar","éd","é-ded","é-ded"],["spend","spent","spent","gastar / passar (tempo)","spénd","spént","spént"],["grow","grew","grown","crescer","grôu","grú","grôun"],["open","opened","opened","abrir","ôu-pen","ôu-pend","ôu-pend"],["walk","walked","walked","andar / caminhar","uók","uókt","uókt"],["win","won","won","vencer / ganhar","uín","uân","uân"],["offer","offered","offered","oferecer","ó-fer","ó-ferd","ó-ferd"],["remember","remembered","remembered","lembrar","ri-mém-ber","ri-mém-berd","ri-mém-berd"],["love","loved","loved","amar / adorar","lâv","lâvd","lâvd"],["consider","considered","considered","considerar","con-sí-der","con-sí-derd","con-sí-derd"],["appear","appeared","appeared","aparecer / parecer","a-pír","a-pírd","a-pírd"],["buy","bought","bought","comprar","bái","bót","bót"],["wait","waited","waited","esperar / aguardar","uêit","uêi-ted","uêi-ted"],["serve","served","served","servir","sârv","sârvd","sârvd"],["die","died","died","morrer","dái","dáid","dáid"],["send","sent","sent","enviar / mandar","sénd","sént","sént"],["expect","expected","expected","esperar (prever) / aguardar","ecs-péct","ecs-péc-ted","ecs-péc-ted"],["build","built","built","construir","bíld","bílt","bílt"],["stay","stayed","stayed","ficar / permanecer","stêi","stêid","stêid"],["fall","fell","fallen","cair","fól","fél","fó-len"],["cut","cut","cut","cortar","cât","cât","cât"],["reach","reached","reached","alcançar / chegar a","rítch","rítcht","rítcht"],["kill","killed","killed","matar","kíl","kíld","kíld"],["remain","remained","remained","permanecer / continuar","ri-mêin","ri-mêind","ri-mêind"],["suggest","suggested","suggested","sugerir","sa-djést","sa-djés-ted","sa-djés-ted"],["raise","raised","raised","levantar / aumentar","rêiz","rêizd","rêizd"],["pass","passed","passed","passar","pés","pést","pést"],["sell","sold","sold","vender","sél","sôuld","sôuld"],["require","required","required","exigir / requerer","ri-cuái-er","ri-cuái-erd","ri-cuái-erd"],["report","reported","reported","relatar / reportar","ri-pórt","ri-pór-ted","ri-pór-ted"],["decide","decided","decided","decidir","di-sáid","di-sái-ded","di-sái-ded"],["pull","pulled","pulled","puxar","pul","puld","puld"],["return","returned","returned","voltar / retornar / devolver","ri-târn","ri-târnd","ri-târnd"],["explain","explained","explained","explicar","ecs-plêin","ecs-plêind","ecs-plêind"],["hope","hoped","hoped","esperar (desejar) / ter esperança","rôup","rôupt","rôupt"]];
 var SLOT_LABELS = ["Presente","Passado","Particípio"];
+/* [slug, conectivo, fonetica, traducao, funcao, exemplo EN, exemplo PT, uso] */
+var CONNS = [["and","And","énd","E","Adição","I checked the motor and the pump.","Eu verifiquei o motor e a bomba.",""],["but","But","bât","Mas","Contraste","The machine is old, but it works well.","A máquina é antiga, mas funciona bem.",""],["because","Because","bi-cóz","Porque","Causa","We stopped because the vibration was high.","Paramos porque a vibração estava alta.",""],["so","So","sôu","Então / por isso","Resultado","The bearing was worn, so we replaced it.","O rolamento estava gasto, então nós o trocamos.",""],["also","Also","ól-sou","Também (antes do verbo principal; depois do be)","Adição","She also speaks Spanish.","Ela também fala espanhol.",""],["too","Too","tú","Também (no fim da frase)","Adição","I need a wrench too.","Eu também preciso de uma chave.",""],["as-well","As well","és uél","Também (no fim da frase)","Adição","He works on Saturdays as well.","Ele trabalha aos sábados também.",""],["however","However","rau-é-ver","Entretanto / porém","Contraste","However, the temperature is normal.","Entretanto, a temperatura está normal.","texto"],["although","Although","ol-thôu","Embora","Contraste","Although it rained, we finished the job.","Embora tenha chovido, terminamos o serviço.",""],["even-though","Even though","í-ven thôu","Apesar de que / embora (fato real)","Contraste","Even though the noise was loud, the machine kept running.","Apesar de o ruído estar alto, a máquina continuou rodando.",""],["though","Though","thôu","Embora; no fim da frase: apesar disso / mesmo assim","Contraste","The job was hard. We finished it, though.","O serviço foi difícil. Mesmo assim, terminamos.",""],["while","While","uáil","Enquanto","Tempo e sequência","While I was checking the decanter, he cleaned the area.","Enquanto eu verificava o decanter, ele limpou a área.",""],["instead","Instead","in-stéd","Em vez disso","Contraste","We didn't replace the motor; instead, we repaired it.","Não trocamos o motor; em vez disso, nós o consertamos.",""],["because-of","Because of","bi-cóz óv","Por causa de (+ substantivo)","Causa","The machine stopped because of the vibration.","A máquina parou por causa da vibração.",""],["thats-why","That's why","théts uái","É por isso que","Resultado","The bearing is damaged. That's why it makes noise.","O rolamento está danificado. É por isso que ele faz barulho.",""],["since","Since","síns","Já que / visto que (também: desde, no tempo)","Causa","Since you are here, help me, please.","Já que você está aqui, me ajude, por favor.",""],["before","Before","bi-fór","Antes (de)","Tempo e sequência","Check the oil before starting the machine.","Verifique o óleo antes de ligar a máquina.",""],["after","After","éf-ter","Depois (de)","Tempo e sequência","After the meeting, we had lunch.","Depois da reunião, almoçamos.",""],["then","Then","thén","Depois / então","Tempo e sequência","First, turn off the machine. Then, open the cover.","Primeiro, desligue a máquina. Depois, abra a tampa.",""],["next","Next","nécst","Em seguida / próximo","Tempo e sequência","Next, remove the screws.","Em seguida, retire os parafusos.",""],["first","First","fârst","Primeiro","Tempo e sequência","First, put on your gloves.","Primeiro, coloque as luvas.",""],["finally","Finally","fái-na-li","Finalmente / por fim","Tempo e sequência","Finally, test the machine.","Por fim, teste a máquina.",""],["as-soon-as","As soon as","és sún és","Assim que","Tempo e sequência","Call me as soon as you arrive.","Me ligue assim que você chegar.",""],["if","If","íf","Se","Condição","If it rains, we will stay home.","Se chover, ficaremos em casa.",""],["unless","Unless","ân-lés","A menos que / se não","Condição","Unless you hurry, we will be late.","A menos que você se apresse, vamos nos atrasar.",""],["even-if","Even if","í-ven íf","Mesmo se","Condição","Even if it rains, I will go.","Mesmo se chover, eu vou.",""],["as-long-as","As long as","és lóng és","Desde que / contanto que","Condição","As long as you study, you will learn.","Desde que você estude, você vai aprender.",""],["in-case","In case","in kêis","Caso / no caso de","Condição","Take an umbrella in case it rains.","Leve um guarda-chuva caso chova.",""],["whether","Whether","ué-ther","Se (em alternativa ou dúvida)","Condição","I don't know whether he will come or not.","Não sei se ele virá ou não.",""],["for-example","For example","for ig-zém-pou","Por exemplo","Exemplo e explicação","For example, a wrench is an essential tool.","Por exemplo, uma chave é uma ferramenta essencial.",""],["such-as","Such as","sâtch és","Como / tais como","Exemplo e explicação","We use tools such as wrenches and screwdrivers.","Usamos ferramentas como chaves e chaves de fenda.","texto"],["in-fact","In fact","in féct","De fato / na verdade","Exemplo e explicação","In fact, the machine is new.","De fato, a máquina é nova.",""],["actually","Actually","éc-tchu-a-li","Na verdade (não é “atualmente”)","Exemplo e explicação","Actually, the meeting is tomorrow.","Na verdade, a reunião é amanhã.",""],["in-other-words","In other words","in â-ther uârds","Em outras palavras","Exemplo e explicação","In other words, we need more time.","Em outras palavras, precisamos de mais tempo.",""],["like","Like","láik","Como (parecido com)","Exemplo e explicação","He works like a professional.","Ele trabalha como um profissional.",""],["or","Or","ór","Ou","Alternativa","Do you want coffee or tea?","Você quer café ou chá?",""],["despite","Despite","dis-páit","Apesar de (+ substantivo)","Contraste","Despite the noise, we slept well.","Apesar do barulho, dormimos bem.","texto"],["due-to","Due to","dú tu","Devido a / por causa de (+ substantivo)","Causa","The delay was due to the rain.","O atraso foi devido à chuva.","texto"],["until","Until","ân-tíl","Até (que)","Tempo e sequência","Wait here until I come back.","Espere aqui até eu voltar.",""],["either-or","Either... or","í-ther... ór","Ou... ou","Alternativa","Either you call him or I will.","Ou você liga para ele, ou eu ligo.",""],["both-and","Both... and","bôuth... énd","Tanto... quanto / ambos","Adição","Both the motor and the pump are new.","Tanto o motor quanto a bomba são novos.",""],["when","When","uén","Quando","Tempo e sequência","Call me when you arrive.","Me ligue quando você chegar.",""],["yet","Yet","iét","Mas / ainda assim (também: ainda)","Contraste","It's expensive, yet I need it.","É caro, mas eu preciso disso.",""],["as","As","és","Já que / como","Causa","As it was raining, we stayed home.","Já que estava chovendo, ficamos em casa.",""],["anyway","Anyway","é-ni-uêi","De qualquer forma / enfim","Conversa do dia a dia","Anyway, let's start.","Enfim, vamos começar.",""],["at-least","At least","ét líst","Pelo menos","Conversa do dia a dia","At least the machine is working.","Pelo menos a máquina está funcionando.",""],["by-the-way","By the way","bái thâ uêi","Aliás / a propósito","Conversa do dia a dia","By the way, where is the wrench?","Aliás, onde está a chave?",""],["of-course","Of course","óv córs","Claro / com certeza","Conversa do dia a dia","Of course you can use it.","Claro que você pode usar.",""],["otherwise","Otherwise","â-ther-uáiz","Senão / caso contrário","Condição","Hurry up, otherwise we will be late.","Apresse-se, senão vamos nos atrasar.",""]];
+var CONN_CATS = ["Todas as funções", "Adição", "Contraste", "Causa", "Resultado", "Tempo e sequência", "Condição", "Exemplo e explicação", "Alternativa", "Conversa do dia a dia"];
 var LS_TRAINED = "verbup-trained-v1";
+var LS_CONN_TRAINED = "verbup-conectivos-treinados-v1";
 var LS_SETTINGS = "verbup-settings-v1";
 
 var $ = function(id){ return document.getElementById(id); };
 var player = $("player");
 var trained = loadTrained();
+var connTrained = loadConnTrained();
+var activeTab = "verbs";
+var connCat = "Todas as funções";
 var settings = loadSettings();
 var filter = "all";
 var playToken = 0;          // incrementa para cancelar qualquer sequência
@@ -253,6 +298,16 @@ function loadTrained(){
     var raw = JSON.parse(localStorage.getItem(LS_TRAINED) || "[]");
     return new Set(Array.isArray(raw) ? raw : []);
   }catch(e){ return new Set(); }
+}
+function loadConnTrained(){
+  try{
+    var raw = JSON.parse(localStorage.getItem(LS_CONN_TRAINED) || "[]");
+    var valid = new Set(CONNS.map(function(c){ return c[0]; }));
+    return new Set((Array.isArray(raw) ? raw : []).filter(function(s){ return valid.has(s); }));
+  }catch(e){ return new Set(); }
+}
+function saveConnTrained(){
+  try{ localStorage.setItem(LS_CONN_TRAINED, JSON.stringify(Array.from(connTrained))); }catch(e){}
 }
 function saveTrained(){
   try{ localStorage.setItem(LS_TRAINED, JSON.stringify(Array.from(trained))); }catch(e){}
@@ -287,7 +342,7 @@ function variants(verb, slot){
 }
 
 /* ---------- render ---------- */
-function visibleIndexes(){
+function visibleVerbIndexes(){
   var q = norm($("search").value.trim());
   var out = [];
   VERBS.forEach(function(v,i){
@@ -303,8 +358,9 @@ function visibleIndexes(){
 }
 
 function render(){
+  if (activeTab === "conns"){ renderConns(); return; }
   var list = $("list");
-  var idx = visibleIndexes();
+  var idx = visibleVerbIndexes();
   list.innerHTML = "";
   $("countLine").textContent = idx.length === 100
     ? "100 verbos — do mais usado para o menos usado."
@@ -391,9 +447,170 @@ function render(){
   });
 }
 
+
+function visibleConnIndexes(){
+  var q = norm($("search").value.trim());
+  var out = [];
+  CONNS.forEach(function(c,i){
+    if (connCat !== "Todas as funções" && c[4] !== connCat) return;
+    if (filter === "trained" && !connTrained.has(c[0])) return;
+    if (filter === "untrained" && connTrained.has(c[0])) return;
+    if (q){
+      var hay = norm(c.join(" "));
+      if (hay.indexOf(q) === -1) return;
+    }
+    out.push(i);
+  });
+  return out;
+}
+
+function renderConns(){
+  var list = $("list");
+  var idx = visibleConnIndexes();
+  list.innerHTML = "";
+  $("countLine").textContent = idx.length === 49
+    ? "49 conectivos — toque para ouvir e repetir."
+    : "Mostrando " + idx.length + (idx.length === 1 ? " conectivo." : " conectivos.");
+  if (!idx.length){
+    var empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = filter === "trained"
+      ? "Nenhum conectivo marcado como treinado ainda. Toque em “Marcar treinado” num conectivo para ele aparecer aqui."
+      : "Nenhum conectivo encontrado. Tente outra busca ou função.";
+    list.appendChild(empty);
+    return;
+  }
+  idx.forEach(function(i){
+    var c = CONNS[i];
+    var card = document.createElement("article");
+    card.className = "card conn-card";
+    card.id = "conn-card-" + c[0];
+    card.dataset.index = i;
+
+    var head = document.createElement("div");
+    head.className = "card-head";
+    var title = document.createElement("div");
+    title.className = "verb-title";
+    title.innerHTML = '<span class="num">' + (i+1) + '.</span> <span class="conn-cat"></span>';
+    title.querySelector(".conn-cat").textContent = c[4];
+    if (c[7] === "texto"){
+      var uso = document.createElement("span");
+      uso.className = "conn-uso";
+      uso.textContent = "mais usado em texto/relatório";
+      title.appendChild(uso);
+    }
+    var btnT = document.createElement("button");
+    btnT.type = "button";
+    btnT.className = "btn-trained" + (connTrained.has(c[0]) ? " done" : "");
+    btnT.textContent = connTrained.has(c[0]) ? "✓ Treinado" : "Marcar treinado";
+    btnT.setAttribute("aria-pressed", connTrained.has(c[0]) ? "true" : "false");
+    btnT.addEventListener("click", function(){
+      if (connTrained.has(c[0])) connTrained.delete(c[0]); else connTrained.add(c[0]);
+      saveConnTrained(); updateProgress();
+      if (filter !== "all") render();
+      else {
+        btnT.className = "btn-trained" + (connTrained.has(c[0]) ? " done" : "");
+        btnT.textContent = connTrained.has(c[0]) ? "✓ Treinado" : "Marcar treinado";
+        btnT.setAttribute("aria-pressed", connTrained.has(c[0]) ? "true" : "false");
+      }
+    });
+    head.appendChild(title); head.appendChild(btnT);
+    card.appendChild(head);
+
+    var formBtn = document.createElement("button");
+    formBtn.type = "button";
+    formBtn.className = "conn-form";
+    formBtn.dataset.src = "audio/conn-" + c[0] + ".mp3";
+    formBtn.setAttribute("aria-label", "Ouvir " + c[1]);
+    formBtn.innerHTML = '<span class="word"><span class="spk">▶</span> </span><div class="phon"></div>';
+    formBtn.querySelector(".word").appendChild(document.createTextNode(c[1]));
+    formBtn.querySelector(".phon").textContent = "(" + c[2] + ")";
+    formBtn.addEventListener("click", function(){ playConn(i, formBtn); });
+    card.appendChild(formBtn);
+
+    var pt = document.createElement("div");
+    pt.className = "conn-pt";
+    pt.textContent = c[3];
+    card.appendChild(pt);
+
+    var ex = document.createElement("div");
+    ex.className = "conn-ex";
+    var exEn = document.createElement("div"); exEn.className = "ex-en"; exEn.textContent = c[5];
+    var exPt = document.createElement("div"); exPt.className = "ex-pt"; exPt.textContent = c[6];
+    ex.appendChild(exEn); ex.appendChild(exPt);
+    card.appendChild(ex);
+
+    var btnR = document.createElement("button");
+    btnR.type = "button";
+    btnR.className = "btn-repeat";
+    btnR.textContent = "▶ Ouvir e repetir";
+    btnR.addEventListener("click", function(){ playConn(i, formBtn); });
+    card.appendChild(btnR);
+
+    list.appendChild(card);
+  });
+}
+
+function connForm(c){
+  return {text:c[1], phon:c[2], src:"audio/conn-" + c[0] + ".mp3"};
+}
+function playConn(i, formBtn){
+  var c = CONNS[i];
+  var token = ++playToken;
+  clearError();
+  setPlayingUI(true);
+  setStatus("Ouvindo: " + c[1] + " (" + c[2] + ") · repita em voz alta");
+  var card = $("conn-card-" + c[0]);
+  if (card) card.classList.add("playing-card");
+  playFile(connForm(c), formBtn, token).then(function(){
+    if (token === playToken) setPlayingUI(false);
+  });
+}
+function playAllConns(){
+  var idx = visibleConnIndexes();
+  if (!idx.length){ showError("Nenhum conectivo na lista atual para tocar. Limpe a busca ou mude o filtro."); return; }
+  var token = ++playToken;
+  clearError();
+  setPlayingUI(true);
+  var chain = Promise.resolve();
+  idx.forEach(function(i, pos){
+    chain = chain.then(function(){
+      if (token !== playToken) return;
+      var c = CONNS[i];
+      var card = $("conn-card-" + c[0]);
+      if (card){
+        card.scrollIntoView({behavior:"smooth", block:"center"});
+        card.classList.add("playing-card");
+      }
+      setStatus("Tocando " + (pos+1) + " de " + idx.length + ": " + c[1] +
+        " (" + c[2] + ") · repita em voz alta");
+      var btn = card ? card.querySelector(".conn-form") : null;
+      return playFile(connForm(c), btn, token);
+    }).then(function(){
+      if (token !== playToken || pos === idx.length - 1) return;
+      return sleep(settings.pause * 1000, token);
+    });
+  });
+  chain.then(function(){
+    if (token === playToken){
+      setPlayingUI(false);
+      setStatus("Fim da lista. Bom treino!");
+    }
+  });
+}
+
 function updateProgress(){
-  $("progressNum").textContent = trained.size;
-  $("progressFill").style.width = trained.size + "%";
+  if (activeTab === "conns"){
+    $("progressNum").textContent = connTrained.size;
+    $("progressOf").textContent = "/49";
+    $("progressLabel").textContent = "conectivos treinados";
+    $("progressFill").style.width = (connTrained.size / 49 * 100) + "%";
+  } else {
+    $("progressNum").textContent = trained.size;
+    $("progressOf").textContent = "/100";
+    $("progressLabel").textContent = "verbos treinados";
+    $("progressFill").style.width = trained.size + "%";
+  }
 }
 
 /* ---------- áudio ---------- */
@@ -405,7 +622,7 @@ function showError(msg){
 function clearError(){ $("error").className = ""; $("error").textContent = ""; }
 function setStatus(msg){ $("status").textContent = msg || ""; }
 function clearHighlights(){
-  document.querySelectorAll(".slot.playing").forEach(function(el){ el.classList.remove("playing"); });
+  document.querySelectorAll(".slot.playing, .conn-form.playing").forEach(function(el){ el.classList.remove("playing"); });
   document.querySelectorAll(".card.playing-card").forEach(function(el){ el.classList.remove("playing-card"); });
 }
 function setPlayingUI(on){
@@ -508,7 +725,8 @@ function runVerb(i, token){
 }
 
 function playAll(){
-  var idx = visibleIndexes();
+  if (activeTab === "conns"){ playAllConns(); return; }
+  var idx = visibleVerbIndexes();
   if (!idx.length){ showError("Nenhum verbo na lista atual para tocar. Limpe a busca ou mude o filtro."); return; }
   var token = ++playToken;
   clearError();
@@ -570,6 +788,43 @@ $("pause").addEventListener("input", function(e){
   settings.pause = parseFloat(e.target.value);
   applySettingsUI(); saveSettings();
 });
+
+function buildCatChips(){
+  var box = $("catChips");
+  box.innerHTML = "";
+  CONN_CATS.forEach(function(cat){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = cat;
+    b.className = cat === connCat ? "active" : "";
+    b.addEventListener("click", function(){
+      connCat = cat;
+      stopAll(); buildCatChips(); render();
+    });
+    box.appendChild(b);
+  });
+}
+function setTab(tab){
+  activeTab = tab;
+  stopAll();
+  $("tabVerbs").classList.toggle("active", tab === "verbs");
+  $("tabConns").classList.toggle("active", tab === "conns");
+  $("tabVerbs").setAttribute("aria-selected", tab === "verbs" ? "true" : "false");
+  $("tabConns").setAttribute("aria-selected", tab === "conns" ? "true" : "false");
+  $("explainVerbs").hidden = tab !== "verbs";
+  $("explainConns").hidden = tab !== "conns";
+  $("catChips").classList.toggle("show", tab === "conns");
+  $("search").placeholder = tab === "conns"
+    ? "Buscar conectivo ou tradução… (ex.: because, porque)"
+    : "Buscar verbo ou tradução… (ex.: gone, ver)";
+  $("search").setAttribute("aria-label", tab === "conns"
+    ? "Buscar conectivo ou tradução" : "Buscar verbo ou tradução");
+  updateProgress();
+  render();
+  window.scrollTo(0,0);
+}
+$("tabVerbs").addEventListener("click", function(){ setTab("verbs"); });
+$("tabConns").addEventListener("click", function(){ setTab("conns"); });
 $("playAll").addEventListener("click", playAll);
 $("stop").addEventListener("click", stopAll);
 player.addEventListener("error", function(){
@@ -579,6 +834,7 @@ player.addEventListener("error", function(){
 }, true);
 
 applySettingsUI();
+buildCatChips();
 updateProgress();
 render();
 </script>
