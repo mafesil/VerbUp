@@ -240,14 +240,14 @@ footer.note{color:var(--muted);font-size:13px;text-align:center;line-height:1.6;
     <i style="height:53%;animation-delay:1.19s"></i>
     <i style="height:25%;animation-delay:1.26s"></i>
   </div>
-  <div class="credit">Desenvolvido por <b>Matheus Bruno</b></div>
+  <div class="credit">Desenvolvido por <b>Matheus Bruno</b><div data-app-version style="margin-top:4px;font-size:12px;opacity:.75">Versão 2026.12.28.1</div></div>
 </div>
 
 <!-- ================= APP ================= -->
 <main id="app">
   <header class="top">
     <div class="top-row">
-      <div class="logo">Verb<span class="up">Up</span></div>
+      <div><div class="logo">Verb<span class="up">Up</span></div></div>
       <div class="progress-box">
         <div class="progress-num"><span id="progressNum">0</span><span class="of" id="progressOf">/100</span></div>
         <div class="progress-label" id="progressLabel">verbos treinados</div>
@@ -1129,6 +1129,11 @@ applySettingsUI();
 buildCatChips();
 updateProgress();
 render();
+</script>
+<script>
+/* subir a versão a cada publicação (regra do Matheus) */
+const APP_VERSION = "2026.12.28.1";
+document.querySelectorAll("[data-app-version]").forEach(function(el){ el.textContent = "Versão " + APP_VERSION; });
 </script>
 </body>
 </html>
