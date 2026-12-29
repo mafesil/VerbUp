@@ -1379,10 +1379,14 @@ function moreButton(sec, shown, total){
 
 /* ===== Níveis A1-C2 =====
    NIVEIS (dado injetado pelo aplicar_pacote.py) traz o nível de cada item por
-   índice: vocab/frases/phrasal/gramatica/pronuncia/erros (abas do pacote, com
-   seletor e filtro) e verbos/conectivos/exercicios (selo no card, sem mexer
-   no render base). O filtro de nível é por aba e vive só na sessão; o
-   progresso salvo não muda de formato. */
+   índice: vocab/frases/phrasal/gramatica/pronuncia/erros (abas do pacote) e
+   verbos/conectivos/exercicios (abas base). TODAS as abas de conteúdo têm
+   seletor de nível filtrando de verdade (relato do Matheus em 2026-12-29:
+   na aba Verbos só aparecia Todos/Treinados/Não treinados). Nas abas base o
+   seletor é injetado nos controles/lista e o filtro entra envolvendo
+   visibleVerbIndexes/visibleConnIndexes/exPool, sem reescrever o render
+   base. O filtro de nível é por aba e vive só na sessão; o progresso salvo
+   não muda de formato. */
 var NIVEL_LISTA = ["A1", "A2", "B1", "B2", "C1", "C2"];
 var NIVEL_SECOES = ["vocab", "frases", "phrasal", "gramatica", "pronuncia", "erros"];
 var NIVEL_PREFIXO = {vocab:"v", frases:"f", phrasal:"p", gramatica:"g",
@@ -1399,6 +1403,9 @@ function nivelBadge(nivel){
   return s;
 }
 function nivelCounts(sec){
+  /* desafio não tem lista própria: a contagem é a do banco de exercícios,
+     de onde saem as perguntas do dia */
+  if (sec === "desafio") sec = "exercicios";
   var counts = {Todos:0};
   NIVEL_LISTA.forEach(function(n){ counts[n] = 0; });
   (NIVEIS[sec] || []).forEach(function(n){
@@ -1407,8 +1414,11 @@ function nivelCounts(sec){
   });
   return counts;
 }
-/* Seletor de nível (Todos, A1..C2) com a contagem de itens da aba. */
-function nivelSelector(sec){
+/* Seletor de nível (Todos, A1..C2) com a contagem de itens da aba.
+   onPick (opcional) substitui o render padrão das abas do pacote;
+   opts.disableZero desabilita nível sem item (exercícios, onde rodada
+   vazia quebraria o card). */
+function nivelSelector(sec, onPick, opts){
   var st = pState(sec);
   var counts = nivelCounts(sec);
   var wrap = document.createElement("div");
@@ -1426,9 +1436,13 @@ function nivelSelector(sec){
     b.textContent = n + " · " + counts[n];
     b.className = (st.nivel === b.dataset.nivel) ? "active" : "";
     b.setAttribute("aria-pressed", st.nivel === b.dataset.nivel ? "true" : "false");
+    if (opts && opts.disableZero && n !== "Todos" && !counts[n]){
+      b.disabled = true;
+      b.title = "Nenhum item deste nível nesta aba ainda";
+    }
     b.addEventListener("click", function(){
       st.nivel = b.dataset.nivel; st.limit = 60;
-      renderPacote(sec);
+      if (onPick) onPick(b.dataset.nivel); else renderPacote(sec);
     });
     wrap.appendChild(b);
   });
@@ -1735,6 +1749,54 @@ function criarCardContinuar(tab){
    reescrever o render delas: depois de cada render, o selo entra no título
    do card pelo data-index. Sem seletor/filtro nessas abas (o filtro delas é
    busca + treinados/categoria do base); o nível aparece no card. */
+/* Seletor de nível das abas base. Verbos/Conectivos: dentro de
+   #controlsWrap, logo abaixo de Todos/Treinados/Não treinados (é onde o
+   Matheus procurou). Exercícios antigos: no topo da lista, abaixo do
+   card continuar. Recriado a cada render para contagem/ativo acompanharem
+   a aba; o id fixo evita duplicar e o MutationObserver não entra em loop
+   porque a assinatura confere antes de trocar. */
+function atualizarSeletorBase(tab){
+  var sec = {verbs:"verbos", conns:"conectivos"}[tab];
+  var atual = document.getElementById("nivel-chips-base");
+  if (!sec){
+    if (atual && atual.parentNode) atual.parentNode.removeChild(atual);
+  } else {
+    var assinatura = sec + "|" + pState(sec).nivel;
+    if (!atual || atual.dataset.assinatura !== assinatura){
+      var novo = nivelSelector(sec, function(){ stopAll(); render(); });
+      novo.id = "nivel-chips-base";
+      novo.dataset.assinatura = assinatura;
+      var controls = $("controlsWrap");
+      var filters = controls ? controls.querySelector(".filters") : null;
+      if (atual && atual.parentNode) atual.parentNode.removeChild(atual);
+      if (controls && filters && filters.nextSibling)
+        controls.insertBefore(novo, filters.nextSibling);
+      else if (controls) controls.appendChild(novo);
+    }
+  }
+  var atualEx = document.getElementById("nivel-chips-ex");
+  if (tab === "ex" && typeof exView !== "undefined" && exView === "old"){
+    var assinaturaEx = "exercicios|" + pState("exercicios").nivel;
+    if (!atualEx || atualEx.dataset.assinatura !== assinaturaEx){
+      var novoEx = nivelSelector("exercicios", function(){
+        exIsReview = false; startRound(); renderExercises();
+      }, {disableZero:true});
+      novoEx.id = "nivel-chips-ex";
+      novoEx.dataset.assinatura = assinaturaEx;
+      var list = $("list");
+      var continuar = document.getElementById("continuar-card");
+      if (atualEx && atualEx.parentNode) atualEx.parentNode.removeChild(atualEx);
+      if (list){
+        if (continuar && continuar.parentNode === list && continuar.nextSibling)
+          list.insertBefore(novoEx, continuar.nextSibling);
+        else if (list.firstChild) list.insertBefore(novoEx, list.firstChild);
+        else list.appendChild(novoEx);
+      }
+    }
+  } else if (atualEx && atualEx.parentNode){
+    atualEx.parentNode.removeChild(atualEx);
+  }
+}
 function injetarSelosBase(tab){
   var sec = {verbs:"verbos", conns:"conectivos"}[tab];
   if (sec){
@@ -1762,6 +1824,7 @@ function injetarContinuar(){
   var list = $("list");
   if (!tab || !list || continuarInjetando) return;
   injetarSelosBase(tab);
+  atualizarSeletorBase(tab);
   var novo = criarCardContinuar(tab);
   var atual = document.getElementById("continuar-card");
   if (atual && atual.parentNode === list &&
@@ -1833,6 +1896,11 @@ function irParaContinuar(tab){
     document.querySelectorAll(".filters button").forEach(function(x){
       x.classList.toggle("active", x.dataset.filter === "all");
     });
+    /* com filtro de nível ativo, passa para o nível do item (como no pacote) */
+    var secBase = tab === "verbs" ? "verbos" : "conectivos";
+    var stBase = pState(secBase);
+    if (stBase.nivel && nivelDe(secBase, idx) && nivelDe(secBase, idx) !== stBase.nivel)
+      stBase.nivel = nivelDe(secBase, idx);
     if (tab === "conns"){
       connCat = "Todas as funções";
       if (typeof buildCatChips === "function") buildCatChips();
@@ -2208,16 +2276,30 @@ function pickDistractors(pool, correctIdx, getText, rnd, n){
   }
   return out;
 }
-function makeTranslateQ(rnd){
-  var useFrase = rnd() < 0.4;
+/* Nível filtrado nos exercícios novos: aba Exercícios usa o seletor de
+   "exercicios"; o desafio diário tem seletor próprio ("desafio"). */
+function nivelAtualEx(daily){
+  return daily ? pState("desafio").nivel : pState("exercicios").nivel;
+}
+function indicesDoNivel(sec, total, nivel){
+  var out = [];
+  for (var i = 0; i < total; i++)
+    if (!nivel || nivelDe(sec, i) === nivel) out.push(i);
+  return out;
+}
+function makeTranslateQ(rnd, nivel){
+  var poolF = indicesDoNivel("frases", FRASES.length, nivel);
+  var poolV = indicesDoNivel("vocab", VOCAB.length, nivel);
+  var useFrase = poolF.length && (!poolV.length || rnd() < 0.4);
   if (useFrase){
-    var i = Math.floor(rnd() * FRASES.length);
+    var i = poolF[Math.floor(rnd() * poolF.length)];
     var opts = pickDistractors(FRASES, i, function(f){ return f[0]; }, rnd, 3);
     return {kind:"translate", nivel:nivelDe("frases", i), key:"trad-f" + i, prompt:"Como se diz em inglês?",
       main:FRASES[i][2], correct:FRASES[i][0], options:shuffleSeed([FRASES[i][0]].concat(opts), rnd),
       why:"Frase pronta da categoria " + FRASES[i][3] + "."};
   }
-  var v = Math.floor(rnd() * VOCAB.length);
+  if (!poolV.length) return null;
+  var v = poolV[Math.floor(rnd() * poolV.length)];
   var opts2 = pickDistractors(VOCAB, v, function(w){ return w[0]; }, rnd, 3);
   return {kind:"translate", nivel:nivelDe("vocab", v), key:"trad-v" + v, prompt:"Como se diz em inglês?",
     main:VOCAB[v][2], correct:VOCAB[v][0], options:shuffleSeed([VOCAB[v][0]].concat(opts2), rnd),
@@ -2238,8 +2320,10 @@ function audioFrases(){
   });
   return out;
 }
-function makeListenQ(rnd){
-  var pool = audioFrases();
+function makeListenQ(rnd, nivel){
+  var pool = audioFrases().filter(function(i){
+    return !nivel || nivelDe("frases", i) === nivel;
+  });
   if (!pool.length) return null;
   var i = pool[Math.floor(rnd() * pool.length)];
   var opts = pickDistractors(FRASES, i, function(f){ return f[0]; }, rnd, 3);
@@ -2248,8 +2332,9 @@ function makeListenQ(rnd){
     src:"audio/frase-" + String(i + 1).padStart(3, "0") + ".mp3",
     why:FRASES[i][0] + " = " + FRASES[i][2]};
 }
-function makeDictationQ(rnd){
+function makeDictationQ(rnd, nivel){
   var pool = audioFrases().filter(function(i){
+    if (nivel && nivelDe("frases", i) !== nivel) return false;
     var w = FRASES[i][0].replace(/[.,!?]/g, "").split(/\s+/);
     return w.length >= 3 && w.length <= 8;
   });
@@ -2268,7 +2353,8 @@ function makeOldQ(idx, rnd){
     why:e[4] + " — " + e[5], oldIndex:idx};
 }
 function startNewRound(type, daily){
-  var rnd = daily ? seededRandom(seedFromDate(todayStr())) : Math.random;
+  var nivel = nivelAtualEx(daily);
+  var rnd = daily ? seededRandom(seedFromDate(todayStr() + "|" + nivel)) : Math.random;
   newEx.type = type; newEx.daily = !!daily;
   newEx.round = []; newEx.pos = 0; newEx.score = 0;
   newEx.answered = false; newEx.chosen = null; newEx.finished = false; newEx.built = [];
@@ -2282,6 +2368,7 @@ function startNewRound(type, daily){
         while (!q && guard++ < 50){
           q = k.indexOf("trad-") === 0 ? makeTranslateQ(rnd)
             : k.indexOf("listen-") === 0 ? makeListenQ(rnd) : makeDictationQ(rnd);
+          /* revisão de hoje não filtra por nível: item vencido não some */
           if (q && q.key !== k) q = null;
         }
         if (q) newEx.round.push(q);
@@ -2292,21 +2379,24 @@ function startNewRound(type, daily){
   var makers = {translate:makeTranslateQ, listen:makeListenQ, dictation:makeDictationQ};
   if (daily){
     var usedOld = {};
+    var poolOld = indicesDoNivel("exercicios", EXERCISES.length, nivel);
     for (var d = 0; d < 10; d++){
-      if (d % 2 === 0){
+      if (d % 2 === 0 && poolOld.length){
         var idx, guard2 = 0;
-        do { idx = Math.floor(rnd() * EXERCISES.length); } while (usedOld[idx] && guard2++ < 100);
+        do { idx = poolOld[Math.floor(rnd() * poolOld.length)]; }
+        while (usedOld[idx] && guard2++ < 100);
         usedOld[idx] = 1;
         newEx.round.push(makeOldQ(idx, rnd));
       } else {
-        newEx.round.push(makeTranslateQ(rnd));
+        var qd = makeTranslateQ(rnd, nivel);
+        if (qd) newEx.round.push(qd);
       }
     }
     return;
   }
   var seen = {}, guard3 = 0;
   while (newEx.round.length < 10 && guard3++ < 200){
-    var q2 = makers[type](rnd);
+    var q2 = makers[type](rnd, nivel);
     if (!q2) break;
     if (seen[q2.key]) continue;
     seen[q2.key] = 1;
@@ -2339,6 +2429,13 @@ function renderNewEx(){
     modes.appendChild(b);
   });
   list.appendChild(modes);
+  var secSel = (activeTab === "desafio" || newEx.daily) ? "desafio" : "exercicios";
+  var selEx = nivelSelector(secSel, function(){
+    startNewRound(newEx.daily ? "daily" : newEx.type, newEx.daily);
+    renderNewEx();
+  }, {disableZero:true});
+  selEx.id = "nivel-chips-newex";
+  list.appendChild(selEx);
 
   var card = document.createElement("article");
   card.className = "card"; card.id = "newex-card";
@@ -2519,6 +2616,10 @@ function renderDesafio(){
   list.innerHTML = "";
   $("countLine").textContent = "";
   list.appendChild(criarCardContinuar("desafio"));
+  var selDesafio = nivelSelector("desafio", function(){ renderDesafio(); },
+                                 {disableZero:true});
+  selDesafio.id = "nivel-chips-desafio";
+  list.appendChild(selDesafio);
   var d = dailyData(), today = todayStr();
   var card = document.createElement("article");
   card.className = "card"; card.id = "desafio-card";
@@ -2599,6 +2700,38 @@ function renderDesafio(){
       }
       injetarContinuar();
     });
+  }
+
+  /* Filtro de nível nas listas base: envolve as funções que decidem o que
+     aparece, então contagem, "tocar todos" e rodada de exercícios já saem
+     filtrados, combinando com busca + Todos/Treinados/Não treinados +
+     categoria. Sem nível selecionado, comportamento idêntico ao base. */
+  if (typeof visibleVerbIndexes === "function" && !visibleVerbIndexes._nivelWrapped){
+    var visibleVerbOriginal = visibleVerbIndexes;
+    visibleVerbIndexes = function(){
+      var idx = visibleVerbOriginal.apply(this, arguments);
+      var nivel = pState("verbos").nivel;
+      return nivel ? idx.filter(function(i){ return nivelDe("verbos", i) === nivel; }) : idx;
+    };
+    visibleVerbIndexes._nivelWrapped = true;
+  }
+  if (typeof visibleConnIndexes === "function" && !visibleConnIndexes._nivelWrapped){
+    var visibleConnOriginal = visibleConnIndexes;
+    visibleConnIndexes = function(){
+      var idx = visibleConnOriginal.apply(this, arguments);
+      var nivel = pState("conectivos").nivel;
+      return nivel ? idx.filter(function(i){ return nivelDe("conectivos", i) === nivel; }) : idx;
+    };
+    visibleConnIndexes._nivelWrapped = true;
+  }
+  if (typeof exPool === "function" && !exPool._nivelWrapped){
+    var exPoolOriginal = exPool;
+    exPool = function(){
+      var idx = exPoolOriginal.apply(this, arguments);
+      var nivel = pState("exercicios").nivel;
+      return nivel ? idx.filter(function(i){ return nivelDe("exercicios", i) === nivel; }) : idx;
+    };
+    exPool._nivelWrapped = true;
   }
 
   /* Verbos/conectivos/exercícios antigos: envolve os renders globais do
@@ -2751,7 +2884,7 @@ render();
 </script>
 <script>
 /* subir a versão a cada publicação (regra do Matheus) */
-const APP_VERSION = "2026.12.29.5";
+const APP_VERSION = "2026.12.29.6";
 document.querySelectorAll("[data-app-version]").forEach(function(el){ el.textContent = "Versão " + APP_VERSION; });
 </script>
 </body>
