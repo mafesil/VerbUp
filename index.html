@@ -478,14 +478,13 @@ img,svg,video,canvas{max-width:100%;height:auto}
       <button type="button" data-pacote-tab="pronuncia" role="tab" aria-selected="false">Pronúncia</button>
       <button type="button" data-pacote-tab="erros" role="tab" aria-selected="false">Erros comuns</button>
       <button type="button" data-pacote-tab="desafio" role="tab" aria-selected="false">Desafio diário</button>
+      <button type="button" data-pacote-tab="revisao" role="tab" aria-selected="false">Revisão</button>
 <!--/PACOTE-TABS-->
       <button type="button" id="tabEx" role="tab" aria-selected="false">Exercícios</button>
     </nav>
   </header>
 
   <section class="explain" id="explainVerbs">
-    <p><b>Como usar:</b> toque numa forma para ouvir só ela. Depois use
-    <b>“Ouvir e repetir as 3 formas”</b> e repita em voz alta na pausa.</p>
     <p><b>Particípio</b> é a forma que vai com <b>have/has</b>:
     <b>I have seen</b> = eu vi · <b>She has gone</b> = ela foi.</p>
     <p><b>Futuro</b> é fácil: <b>will + presente</b> —
@@ -495,17 +494,10 @@ img,svg,video,canvas{max-width:100%;height:auto}
   <section class="explain" id="explainConns" hidden>
     <p><b>Conectivos</b> ligam as ideias da frase: <b>because</b> = porque,
     <b>but</b> = mas, <b>so</b> = então.</p>
-    <p>Toque num conectivo para ouvir e repita em voz alta. Os marcados
+    <p>Os marcados
     <b>“mais usado em texto/relatório”</b> aparecem mais na escrita do que na conversa.</p>
   </section>
 
-
-  <section class="explain" id="explainEx" hidden>
-    <p><b>Exercícios:</b> complete a frase escolhendo a opção correta.
-    O app mostra na hora se você <b>acertou</b> ou <b>errou</b>, com a tradução e o porquê.</p>
-    <p>Cada rodada tem <b>10 perguntas</b>. No fim, você pode
-    <b>revisar só as que errou</b>.</p>
-  </section>
 
 <!--PACOTE-EXPLAIN-->
   <section class="explain" id="explainPacote" hidden><p id="explainPacoteText"></p></section>
@@ -542,7 +534,6 @@ img,svg,video,canvas{max-width:100%;height:auto}
   <section id="list"></section>
 
   <footer class="note">
-    A fonética entre parênteses é uma ajuda de pronúncia em português.<br>
     Desenvolvido por Matheus Bruno
   </footer>
 </main>
@@ -673,8 +664,8 @@ function render(){
     var empty = document.createElement("div");
     empty.className = "empty";
     empty.textContent = filter === "trained"
-      ? "Nenhum verbo marcado como treinado ainda. Toque em “Marcar treinado” num verbo para ele aparecer aqui."
-      : "Nenhum verbo encontrado. Tente outra busca.";
+      ? "Nenhum verbo marcado como treinado ainda."
+      : "Nenhum verbo encontrado.";
     list.appendChild(empty);
     return;
   }
@@ -772,14 +763,14 @@ function renderConns(){
   var idx = visibleConnIndexes();
   list.innerHTML = "";
   $("countLine").textContent = idx.length === CONNS.length
-    ? CONNS.length + " conectivos — toque para ouvir e repetir."
+    ? CONNS.length + " conectivos."
     : "Mostrando " + idx.length + (idx.length === 1 ? " conectivo." : " conectivos.");
   if (!idx.length){
     var empty = document.createElement("div");
     empty.className = "empty";
     empty.textContent = filter === "trained"
-      ? "Nenhum conectivo marcado como treinado ainda. Toque em “Marcar treinado” num conectivo para ele aparecer aqui."
-      : "Nenhum conectivo encontrado. Tente outra busca ou função.";
+      ? "Nenhum conectivo marcado como treinado ainda."
+      : "Nenhum conectivo encontrado.";
     list.appendChild(empty);
     return;
   }
@@ -1327,6 +1318,7 @@ function stopAll(){
 var LS_PACOTE = "verbup-pacote-treinados-v1";
 var LS_SRS = "verbup-revisao-v1";
 var LS_DAILY = "verbup-desafio-v1";
+var LS_RESPOSTAS = "verbup-respostas-mc-v1";
 var PACOTE_SECTIONS = {
   vocab:{label:"Vocabulário", total:function(){return VOCAB.length;}, unit:"palavras treinadas"},
   frases:{label:"Frases", total:function(){return FRASES.length;}, unit:"frases treinadas"},
@@ -1334,7 +1326,9 @@ var PACOTE_SECTIONS = {
   gramatica:{label:"Gramática", total:function(){return GRAMATICA.length;}, unit:"lições lidas"},
   pronuncia:{label:"Pronúncia", total:function(){return PRONUNCIA.length;}, unit:"sons treinados"},
   erros:{label:"Erros comuns", total:function(){return ERROS.length;}, unit:"erros estudados"},
-  desafio:{label:"Desafio diário", total:function(){return 10;}, unit:"perguntas de hoje"}
+  desafio:{label:"Desafio diário", total:function(){return 10;}, unit:"perguntas de hoje"},
+  revisao:{label:"Revisão", total:function(){return questoesErradas().length;},
+           unit:"erradas para revisar"}
 };
 var pacoteState = {}; /* por seção: {q, cat, nivel, trained, limit} */
 function pState(sec){
@@ -1386,6 +1380,26 @@ function loadJSON(key, fallback){
   catch(e){ return fallback; }
 }
 function saveJSON(key, v){ try{ localStorage.setItem(key, JSON.stringify(v)); }catch(e){} }
+/* Respostas de múltipla escolha salvas para sempre (pedido do Matheus
+   2026-12-30: "Deixar salvo as respostas que for de múltipla escolha
+   sempre mesmo se errada, eu decido se desmarco o campo ou não").
+   Chave NOVA e separada (verbup-respostas-mc-v1): nenhuma chave de
+   progresso existente muda de formato nem é tocada. Valor por pergunta:
+   gramática = índice da opção; exercícios/desafio/revisar = texto da
+   opção. Nada se limpa sozinho: só sai quando ele toca de novo na mesma
+   opção (desmarcar) ou troca para outra. */
+function respostaSalva(key){
+  var todas = loadJSON(LS_RESPOSTAS, {});
+  return (todas && typeof todas === "object" && key in todas)
+    ? todas[key] : null;
+}
+function salvarResposta(key, escolhida){
+  var todas = loadJSON(LS_RESPOSTAS, {});
+  if (!todas || typeof todas !== "object" || Array.isArray(todas)) todas = {};
+  if (escolhida == null) delete todas[key];
+  else todas[key] = escolhida;
+  saveJSON(LS_RESPOSTAS, todas);
+}
 var pacoteTrained = loadJSON(LS_PACOTE, {});
 Object.keys(PACOTE_SECTIONS).forEach(function(s){
   if (!Array.isArray(pacoteTrained[s])) pacoteTrained[s] = [];
@@ -1590,6 +1604,15 @@ function nivelCounts(sec){
   /* desafio não tem lista própria: a contagem é a do banco de exercícios,
      de onde saem as perguntas do dia */
   if (sec === "desafio") sec = "exercicios";
+  if (sec === "revisao"){
+    var countsR = {Todos:0};
+    NIVEL_LISTA.forEach(function(n){ countsR[n] = 0; });
+    questoesErradas().forEach(function(q){
+      countsR.Todos++;
+      if (countsR[q.nivel] != null) countsR[q.nivel]++;
+    });
+    return countsR;
+  }
   var counts = {Todos:0};
   NIVEL_LISTA.forEach(function(n){ counts[n] = 0; });
   (NIVEIS[sec] || []).forEach(function(n){
@@ -1695,11 +1718,6 @@ function niveisCard(){
     grid.appendChild(b);
   });
   card.appendChild(grid);
-  var nota = document.createElement("p");
-  nota.className = "niveis-nota";
-  nota.textContent = "Somando vocabulário, frases, phrasal, gramática, pronúncia e erros comuns. " +
-    "Cada aba tem o seletor de nível com a contagem dela; toque num nível acima para filtrar o vocabulário.";
-  card.appendChild(nota);
   return card;
 }
 
@@ -1728,7 +1746,7 @@ var continuarData = loadJSON(LS_CONTINUAR, {});
 if (!continuarData || typeof continuarData !== "object" || Array.isArray(continuarData))
   continuarData = {};
 var CONTINUAR_ABAS = ["verbs","conns","vocab","frases","phrasal","gramatica",
-                      "pronuncia","erros","desafio","ex"];
+                      "pronuncia","erros","desafio","revisao","ex"];
 function continuarSalvar(tab, entry){
   if (!entry) return;
   entry.ts = Date.now();
@@ -1879,6 +1897,17 @@ function continuarSnapshotValido(tab, snap){
 /* O que o card mostra agora em cada aba. */
 function continuarInfo(tab){
   var entry = continuarData[tab];
+  if (tab === "revisao"){
+    var erradas = questoesErradas();
+    return erradas.length
+      ? {comecou:true, titulo:"Continuar de onde parou",
+         item:erradas.length + (erradas.length === 1
+           ? " questão errada para revisar" : " questões erradas para revisar"),
+         sub:"", entry:null}
+      : {comecou:false, titulo:"Começar do início",
+         item:"Nenhuma questão errada",
+         sub:"", entry:null};
+  }
   if (tab === "ex" || tab === "desafio"){
     if (continuarSnapshotValido(tab, entry)){
       var r = entry.view === "old" ? continuarRotuloExAntigo(entry)
@@ -2182,12 +2211,12 @@ function padronizarLayout(tab){
       empty.classList.add("aba-empty");
       /* estado vazio das abas de lista: mesmo texto padrão (o de revisão
          dos exercícios/desafio mantém o texto próprio) */
-      if (tab !== "ex" && tab !== "desafio"){
+      if (tab !== "ex" && tab !== "desafio" && tab !== "revisao"){
         var secEmpty = {verbs:"verbos", conns:"conectivos"}[tab] || tab;
         var nivelEmpty = pState(secEmpty).nivel;
         empty.textContent = "Nada aqui com esses filtros" +
           (nivelEmpty ? " no nível " + nivelEmpty : "") +
-          ". Toque em Todos (filtro e nível) para ver tudo.";
+          ".";
       }
     });
   } finally { padronizandoLayout = false; }
@@ -2288,6 +2317,11 @@ function destacarElemento(el){
 }
 function irParaContinuar(tab){
   var info = continuarInfo(tab);
+  if (tab === "revisao"){
+    destacarElemento(document.querySelector(".revisao-card") ||
+                     document.querySelector("#list .empty"));
+    return;
+  }
   if (tab === "ex" || tab === "desafio"){
     if (info.comecou && info.entry){
       if (info.entry.view === "old"){
@@ -2303,6 +2337,7 @@ function irParaContinuar(tab){
         exSrsSnap = ("srsSnap" in info.entry) ? info.entry.srsSnap
           : (exAnswered ? {semSnapshot:true} : null);
         exFinished = !!info.entry.finished;
+        aplicarRespostaSalvaExAntigo();
         renderExercises();
         destacarElemento($("ex-card"));
       } else {
@@ -2315,6 +2350,8 @@ function irParaContinuar(tab){
         newEx.built = (info.entry.built || []).slice();
         newEx.srsSnap = ("srsSnap" in info.entry) ? info.entry.srsSnap
           : (newEx.answered ? {semSnapshot:true} : null);
+        newEx.restaurada = false;
+        aplicarRespostaSalvaNew();
         renderNewEx();
         destacarElemento($("newex-card"));
       }
@@ -2510,6 +2547,7 @@ function atualizarTemaCard(sec, cat){
 
 function renderPacote(sec, keepScroll){
   if (sec === "desafio"){ renderDesafio(); return; }
+  if (sec === "revisao"){ renderRevisao(); return; }
   var st = pState(sec);
   var list = $("list");
   var y = window.scrollY;
@@ -2554,7 +2592,7 @@ function renderPacote(sec, keepScroll){
     empty.className = "empty aba-empty";
     empty.textContent = "Nada aqui com esses filtros" +
       (st.nivel ? " no nível " + st.nivel : "") +
-      ". Toque em Todos (filtro e nível) para ver tudo.";
+      ".";
     list.appendChild(empty);
     padronizarLayout(sec);
     return;
@@ -2655,33 +2693,59 @@ function grammarQuiz(lesson, li){
   box.appendChild(q);
   var opts = document.createElement("div"); opts.className = "ex-options";
   var fb = document.createElement("div");
-  /* pode mudar a resposta depois de selecionada (2026-12-30): nada
-     trava, verde/vermelho + explicação acompanham a escolha atual e
-     o SRS vale pela resposta FINAL (snapshot de antes da 1ª resposta) */
-  var srsSnap = null, respondeu = false;
+  /* pode mudar a resposta depois de selecionada (2026-12-30) e a marcação
+     fica SALVA para sempre, mesmo errada (2026-12-30): sair da aba, fechar
+     e reabrir mantém certo/errado visível; só ele desmarca, tocando de
+     novo na mesma opção. O SRS vale pela resposta final e não duplica:
+     resposta restaurada de outra sessão usa semSnapshot. */
+  var chave = "gram-" + li;
+  var srsSnap = null, atual = null;
+  function pintar(oi){
+    opts.querySelectorAll("button").forEach(function(x, xi){
+      x.classList.remove("correct", "wrong", "dim");
+      if (oi == null) return;
+      if (xi === lesson.treino.a) x.classList.add("correct");
+      else if (xi === oi) x.classList.add("wrong");
+      else x.classList.add("dim");
+    });
+    if (oi == null){ fb.className = ""; fb.innerHTML = ""; return; }
+    var ok = oi === lesson.treino.a;
+    fb.className = "ex-feedback " + (ok ? "ok" : "no");
+    fb.innerHTML = '<div class="verdict">' + (ok ? "✓ Acertou!" : "✗ Errou") + "</div>";
+    var why = document.createElement("div"); why.textContent = lesson.treino.why;
+    fb.appendChild(why);
+  }
   lesson.treino.op.forEach(function(op, oi){
     var b = document.createElement("button");
     b.type = "button"; b.className = "ex-opt"; b.textContent = op;
     b.dataset.option = op;
     b.addEventListener("click", function(){
-      var ok = oi === lesson.treino.a;
-      opts.querySelectorAll("button").forEach(function(x, xi){
-        x.classList.remove("correct", "wrong", "dim");
-        if (xi === lesson.treino.a) x.classList.add("correct");
-        else if (xi === oi) x.classList.add("wrong");
-        else x.classList.add("dim");
-      });
-      fb.className = "ex-feedback " + (ok ? "ok" : "no");
-      fb.innerHTML = '<div class="verdict">' + (ok ? "✓ Acertou!" : "✗ Errou") + "</div>";
-      var why = document.createElement("div"); why.textContent = lesson.treino.why;
-      fb.appendChild(why);
-      if (!respondeu){ srsSnap = srsSnapshot("gram-" + li); respondeu = true; }
-      srsRecordFinal("gram-" + li, srsSnap, ok);
+      if (atual === oi){
+        /* desmarcar é decisão dele: limpa marcação e o salvo */
+        atual = null;
+        salvarResposta(chave, null);
+        srsReverter(chave, srsSnap);
+        srsSnap = null;
+        pintar(null);
+        return;
+      }
+      if (atual == null && !srsSnap) srsSnap = srsSnapshot(chave);
+      atual = oi;
+      salvarResposta(chave, oi);
+      pintar(oi);
+      srsRecordFinal(chave, srsSnap, oi === lesson.treino.a);
     });
     opts.appendChild(b);
   });
   box.appendChild(opts);
   box.appendChild(fb);
+  var salva = respostaSalva(chave);
+  if (typeof salva === "number" && salva >= 0 &&
+      salva < lesson.treino.op.length){
+    atual = salva;
+    srsSnap = {semSnapshot:true};
+    pintar(salva);
+  }
   return box;
 }
 
@@ -2729,6 +2793,16 @@ function srsRecordFinal(key, snap, ok){
   srsRecord(key, ok);
 }
 var exSrsSnap = null; /* snapshot da pergunta atual dos exercícios antigos */
+/* Desmarcar manualmente desfaz o agendamento desta sessão, voltando ao
+   estado de antes da 1ª resposta; sem snapshot (resposta restaurada de
+   outra sessão) não mexe no SRS, para não duplicar nem apagar progresso. */
+function srsReverter(key, snap){
+  if (!snap || snap.semSnapshot) return;
+  var srs = loadJSON(LS_SRS, {});
+  if (snap.step != null) srs[key] = {step:snap.step, due:snap.due};
+  else delete srs[key];
+  saveJSON(LS_SRS, srs);
+}
 function srsDue(){
   var srs = loadJSON(LS_SRS, {}), today = todayStr(), out = [];
   Object.keys(srs).forEach(function(k){ if (srs[k].due <= today) out.push(k); });
@@ -2737,7 +2811,26 @@ function srsDue(){
 
 /* ---------- exercícios novos ---------- */
 var newEx = {type:"translate", round:[], pos:0, score:0, answered:false, chosen:null,
-             finished:false, built:[], daily:false, srsSnap:null};
+             finished:false, built:[], daily:false, srsSnap:null, restaurada:false};
+/* Pergunta de múltipla escolha que já tem resposta salva volta marcada
+   (certo/errado visível) em qualquer rodada nova, desafio ou revisão.
+   O placar da rodada inclui a marcação, mas exStats NÃO conta de novo:
+   já foi contado quando ele respondeu da primeira vez. Trocar/desmarcar
+   depois ajusta uma vez só, pela resposta final. Ditado não é múltipla
+   escolha e fica fora. */
+function aplicarRespostaSalvaNew(){
+  if (newEx.finished || newEx.answered) return false;
+  var q = newEx.round[newEx.pos];
+  if (!q || q.kind === "dictation" || !q.options) return false;
+  var salva = respostaSalva(q.key);
+  if (salva == null || q.options.indexOf(salva) === -1) return false;
+  newEx.answered = true;
+  newEx.chosen = salva;
+  newEx.restaurada = true;
+  newEx.srsSnap = {semSnapshot:true};
+  if (salva === q.correct) newEx.score++;
+  return true;
+}
 function seededRandom(seed){
   var s = seed % 2147483647;
   if (s <= 0) s += 2147483646;
@@ -2841,7 +2934,7 @@ function startNewRound(type, daily){
   newEx.type = type; newEx.daily = !!daily;
   newEx.round = []; newEx.pos = 0; newEx.score = 0;
   newEx.answered = false; newEx.chosen = null; newEx.finished = false; newEx.built = [];
-  newEx.srsSnap = null;
+  newEx.srsSnap = null; newEx.restaurada = false;
   if (type === "review"){
     var due = srsDue();
     due.slice(0, 10).forEach(function(k){
@@ -2858,6 +2951,7 @@ function startNewRound(type, daily){
         if (q) newEx.round.push(q);
       }
     });
+    aplicarRespostaSalvaNew();
     return;
   }
   var makers = {translate:makeTranslateQ, listen:makeListenQ, dictation:makeDictationQ};
@@ -2876,6 +2970,7 @@ function startNewRound(type, daily){
         if (qd) newEx.round.push(qd);
       }
     }
+    aplicarRespostaSalvaNew();
     return;
   }
   var seen = {}, guard3 = 0;
@@ -2886,6 +2981,7 @@ function startNewRound(type, daily){
     seen[q2.key] = 1;
     newEx.round.push(q2);
   }
+  aplicarRespostaSalvaNew();
 }
 function renderNewEx(){
   var list = $("list");
@@ -2930,8 +3026,8 @@ function renderNewEx(){
     var empty = document.createElement("div");
     empty.className = "empty aba-empty";
     empty.textContent = newEx.type === "review"
-      ? "Nada para revisar hoje. 🎉 Erros dos exercícios voltam aqui em 1, 3 e 7 dias."
-      : "Os áudios deste exercício ainda estão sendo gerados. Volte em breve.";
+      ? "Nada para revisar hoje."
+      : "Nada aqui ainda.";
     card.appendChild(empty);
     list.appendChild(card);
     padronizarLayout(activeTab);
@@ -2942,7 +3038,7 @@ function renderNewEx(){
     fin.className = "ex-final";
     fin.innerHTML = '<div class="ex-type">' + (newEx.daily ? "Desafio de hoje terminado" : "Rodada terminada") +
       '</div><div class="big">' + newEx.score + '<span class="of">/' + newEx.round.length + "</span></div>" +
-      "<p>" + (newEx.daily ? dailyLine() : "Erros voltam na Revisão inteligente.") + "</p>";
+      (newEx.daily ? "<p>" + dailyLine() + "</p>" : "");
     card.appendChild(fin);
     var again = document.createElement("button");
     again.type = "button"; again.className = "btn-next"; again.id = "newExAgain";
@@ -3064,6 +3160,19 @@ function renderNewEx(){
 function answerNew(chosen){
   var q = newEx.round[newEx.pos];
   var ok = chosen === q.correct;
+  if (q.kind !== "dictation" && newEx.answered && chosen === newEx.chosen){
+    /* tocar de novo na mesma opção desmarca (decisão dele): sai a
+       marcação salva e a contagem desta pergunta, sem duplicar */
+    if (ok){ newEx.score--; exStats.correct--; }
+    exStats.total--;
+    newEx.answered = false; newEx.chosen = null; newEx.restaurada = false;
+    salvarResposta(q.key, null);
+    srsReverter(q.key, newEx.srsSnap);
+    newEx.srsSnap = null;
+    saveExStats();
+    renderNewEx();
+    return;
+  }
   if (!newEx.answered){
     newEx.srsSnap = srsSnapshot(q.key);
     exStats.total++; /* respondidas conta uma vez por pergunta */
@@ -3076,6 +3185,8 @@ function answerNew(chosen){
   }
   newEx.answered = true;
   newEx.chosen = chosen;
+  newEx.restaurada = false;
+  if (q.kind !== "dictation") salvarResposta(q.key, chosen);
   srsRecordFinal(q.key, newEx.srsSnap, ok);
   saveExStats();
   renderNewEx();
@@ -3084,6 +3195,8 @@ function nextNew(){
   if (!newEx.answered) return;
   newEx.pos++;
   newEx.answered = false; newEx.chosen = null; newEx.built = []; newEx.srsSnap = null;
+  newEx.restaurada = false;
+  if (newEx.pos < newEx.round.length) aplicarRespostaSalvaNew();
   if (newEx.pos >= newEx.round.length){
     newEx.finished = true;
     if (newEx.daily) completeDaily(newEx.score);
@@ -3125,10 +3238,9 @@ function renderDesafio(){
   fin.innerHTML = '<div class="ex-type">Desafio diário</div>' +
     '<div class="desafio-nivel"></div>' +
     '<div class="big">10<span class="of"> perguntas</span></div>' +
-    "<p>As mesmas 10 perguntas para o dia inteiro, misturando verbos, conectivos e tradução.<br>" +
-    dailyLine() + "</p>" +
+    "<p>" + dailyLine() + "</p>" +
     (d.done[today] != null
-      ? "<p>Hoje você já fez: <b>" + d.done[today] + "/10</b>. Pode jogar de novo para treinar.</p>" : "");
+      ? "<p>Hoje você já fez: <b>" + d.done[today] + "/10</b>.</p>" : "");
   var nivelDesafio = pState("desafio").nivel;
   fin.querySelector(".desafio-nivel").appendChild(nivelDesafio
     ? nivelBadge(nivelDesafio)
@@ -3177,7 +3289,7 @@ function renderDesafio(){
       var btn = alvo.closest("button");
       if (!btn) return;
       var tab = continuarTabAtual();
-      if (!tab) return;
+      if (!tab || tab === "revisao") return;
       if (tab === "desafio"){
         if (btn.id === "desafioStart" || btn.id === "desafioReview" ||
             alvo.closest("#newex-card")){
@@ -3335,6 +3447,282 @@ function renderDesafio(){
   }
 })();
 
+/* ===== Aba Revisão (pedido do Matheus 2026-12-30: "crie uma aba para
+   revisão, que só vai para lá as que eu responde errado, mas mantenha
+   também cada uma na sua aba") =====
+   Reúne SOMENTE as múltiplas escolhas com resposta salva ERRADA, de
+   todas as abas (gramática, exercícios antigos, tradução, escutar e
+   desafio — a chave salva é a mesma). Cada questão continua também na
+   aba original, marcada como ele deixou: é a mesma marcação salva.
+   Na Revisão ele pode trocar ou desmarcar (só ele decide): acertar ou
+   desmarcar tira da lista de erradas e atualiza a marcação nos dois
+   lugares; trocar para outra errada mantém na lista. Pontuação/stats
+   ajustam uma vez só, pela resposta final; SRS não é mexido aqui. */
+function questaoRevisao(key, salva){
+  var m;
+  if ((m = /^gram-(\d+)$/.exec(key))){
+    var li = parseInt(m[1], 10), lesson = GRAMATICA[li];
+    if (!lesson || typeof salva !== "number" ||
+        salva === lesson.treino.a ||
+        salva < 0 || salva >= lesson.treino.op.length) return null;
+    return {key:key, ordem:0, idx:li, contaStats:false, nivel:nivelDe("gramatica", li),
+      origem:"Gramática · lição " + (li + 1) + " — " + lesson.t,
+      prompt:"Mini-treino: " + lesson.treino.q, main:"",
+      options:lesson.treino.op.slice(), chosen:lesson.treino.op[salva],
+      correct:lesson.treino.op[lesson.treino.a], why:lesson.treino.why,
+      valorCerto:lesson.treino.a};
+  }
+  if ((m = /^ex(\d+)$/.exec(key))){
+    var idx = parseInt(m[1], 10), e = EXERCISES[idx];
+    if (!e || salva === e[2]) return null;
+    var optsEx = shuffleSeed([e[2]].concat(e[3]),
+                             seededRandom(seedFromDate(key)));
+    if (optsEx.indexOf(salva) === -1) return null;
+    return {key:key, ordem:1, idx:idx, contaStats:true, nivel:nivelDe("exercicios", idx),
+      origem:"Exercícios · " + (e[0] === "v" ? "Verbo" : "Conectivo"),
+      prompt:"Complete a frase:", main:e[1], options:optsEx,
+      chosen:salva, correct:e[2], why:e[4] + " — " + e[5],
+      valorCerto:e[2]};
+  }
+  if ((m = /^trad-([fv])(\d+)$/.exec(key))){
+    var ti = parseInt(m[2], 10);
+    var rndT = seededRandom(seedFromDate(key));
+    if (m[1] === "f"){
+      var f = FRASES[ti];
+      if (!f || salva === f[0]) return null;
+      var optsF = pickDistractors(FRASES, ti, function(x){ return x[0]; }, rndT, 3);
+      if (optsF.indexOf(salva) === -1) optsF[optsF.length - 1] = salva;
+      return {key:key, ordem:2, idx:ti, contaStats:true, nivel:nivelDe("frases", ti),
+        origem:"Tradução PT → EN · frase pronta",
+        prompt:"Como se diz em inglês?", main:f[2],
+        options:shuffleSeed([f[0]].concat(optsF), rndT),
+        chosen:salva, correct:f[0],
+        why:"Frase pronta da categoria " + f[3] + ".", valorCerto:f[0]};
+    }
+    var v = VOCAB[ti];
+    if (!v || salva === v[0]) return null;
+    var optsV = pickDistractors(VOCAB, ti, function(x){ return x[0]; }, rndT, 3);
+    if (optsV.indexOf(salva) === -1) optsV[optsV.length - 1] = salva;
+    return {key:key, ordem:2, idx:ti, contaStats:true, nivel:nivelDe("vocab", ti),
+      origem:"Tradução PT → EN · vocabulário",
+      prompt:"Como se diz em inglês?", main:v[2],
+      options:shuffleSeed([v[0]].concat(optsV), rndT),
+      chosen:salva, correct:v[0],
+      why:v[0] + " (" + v[1] + ") = " + v[2] + ". Ex.: " + v[3],
+      valorCerto:v[0]};
+  }
+  if ((m = /^listen-f(\d+)$/.exec(key))){
+    var fi = parseInt(m[1], 10), fr = FRASES[fi];
+    if (!fr || salva === fr[0]) return null;
+    var rndL = seededRandom(seedFromDate(key));
+    var optsL = pickDistractors(FRASES, fi, function(x){ return x[0]; }, rndL, 3);
+    if (optsL.indexOf(salva) === -1) optsL[optsL.length - 1] = salva;
+    return {key:key, ordem:3, idx:fi, contaStats:true, nivel:nivelDe("frases", fi),
+      origem:"Escutar e escolher",
+      prompt:"Escute e escolha a frase que você ouviu:", main:"",
+      src:"audio/frase-" + String(fi + 1).padStart(3, "0") + ".mp3",
+      options:shuffleSeed([fr[0]].concat(optsL), rndL),
+      chosen:salva, correct:fr[0], why:fr[0] + " = " + fr[2],
+      valorCerto:fr[0]};
+  }
+  return null;
+}
+function questoesErradas(){
+  var todas = loadJSON(LS_RESPOSTAS, {}), out = [];
+  if (!todas || typeof todas !== "object") return out;
+  Object.keys(todas).forEach(function(key){
+    var q = questaoRevisao(key, todas[key]);
+    if (q) out.push(q);
+  });
+  out.sort(function(a, b){
+    return a.ordem - b.ordem || a.idx - b.idx;
+  });
+  return out;
+}
+function responderRevisao(q, op){
+  if (op === q.chosen){
+    /* desmarcar: sai da Revisão e da aba original */
+    salvarResposta(q.key, null);
+    if (q.contaStats){ exStats.total--; saveExStats(); }
+  } else if (op === q.correct){
+    /* corrigiu: sai da lista de erradas, marcação certa nos dois lugares */
+    salvarResposta(q.key, q.valorCerto);
+    if (q.contaStats){ exStats.correct++; saveExStats(); }
+  } else {
+    /* outra errada: continua na Revisão, com a nova marcação */
+    var valor = q.key.indexOf("gram-") === 0
+      ? GRAMATICA[q.idx].treino.op.indexOf(op) : op;
+    salvarResposta(q.key, valor);
+  }
+  updateProgress();
+  renderRevisao();
+}
+function renderRevisao(){
+  var list = $("list");
+  list.innerHTML = "";
+  var selRev = nivelSelector("revisao", function(){ renderRevisao(); });
+  selRev.id = "nivel-chips-revisao";
+  montarControlesAba([selRev], "revisao");
+  var nivelRev = pState("revisao").nivel;
+  var todas = questoesErradas();
+  var erradas = nivelRev
+    ? todas.filter(function(q){ return q.nivel === nivelRev; }) : todas;
+  $("countLine").textContent = erradas.length +
+    (erradas.length === 1 ? " questão errada" : " questões erradas") +
+    " para revisar · nível " + (nivelRev || "Todos") + ".";
+  list.appendChild(criarCardContinuar("revisao"));
+  if (!erradas.length){
+    var empty = document.createElement("div");
+    empty.className = "empty aba-empty";
+    empty.textContent = todas.length
+      ? "Nenhuma questão errada neste nível."
+      : "Nenhuma questão errada.";
+    list.appendChild(empty);
+    padronizarLayout("revisao");
+    return;
+  }
+  erradas.forEach(function(q){
+    var card = document.createElement("article");
+    card.className = "card aba-card revisao-card";
+    card.id = "revisao-card-" + q.key;
+    card.dataset.aba = "revisao";
+    var head = document.createElement("div");
+    head.className = "ex-head";
+    var tipo = document.createElement("span");
+    tipo.className = "ex-type"; tipo.textContent = q.origem;
+    if (q.nivel) tipo.appendChild(nivelBadge(q.nivel));
+    head.appendChild(tipo);
+    card.appendChild(head);
+    var prompt = document.createElement("div");
+    prompt.className = "pacote-text"; prompt.textContent = q.prompt;
+    card.appendChild(prompt);
+    if (q.main){
+      var main = document.createElement("div");
+      main.className = "ex-sentence"; main.textContent = q.main;
+      card.appendChild(main);
+    }
+    if (q.src){
+      var play = document.createElement("button");
+      play.type = "button"; play.className = "btn-repeat audio-btn";
+      play.textContent = "▶ Escutar";
+      play.addEventListener("click", function(){
+        var token = ++playToken;
+        clearError(); setPlayingUI(true);
+        playFile({text:q.correct, phon:"", src:q.src}, play, token).then(function(){
+          if (token === playToken) setPlayingUI(false);
+        });
+      });
+      card.appendChild(play);
+    }
+    var opts = document.createElement("div");
+    opts.className = "ex-options";
+    q.options.forEach(function(op){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "ex-opt"; b.textContent = op;
+      b.dataset.option = op;
+      if (op === q.correct) b.classList.add("correct");
+      else if (op === q.chosen) b.classList.add("wrong");
+      else b.classList.add("dim");
+      b.addEventListener("click", function(){ responderRevisao(q, op); });
+      opts.appendChild(b);
+    });
+    card.appendChild(opts);
+    var fb = document.createElement("div");
+    fb.className = "ex-feedback no";
+    fb.innerHTML = '<div class="verdict">✗ Você respondeu errado</div>';
+    var why = document.createElement("div"); why.textContent = q.why;
+    fb.appendChild(why);
+    card.appendChild(fb);
+    list.appendChild(card);
+  });
+  padronizarLayout("revisao");
+}
+/* Progresso da Revisão: quantas erradas aguardam (sem tocar em chaves) */
+(function(){
+  if (typeof updateProgress === "function" && !updateProgress._revisaoWrapped){
+    var updateProgressOriginal = updateProgress;
+    updateProgress = function(){
+      if (activeTab === "revisao"){
+        var n = questoesErradas().length;
+        $("progressNum").textContent = n;
+        $("progressOf").textContent = "";
+        $("progressLabel").textContent = n === 1
+          ? "questão errada para revisar" : "questões erradas para revisar";
+        $("progressFill").style.width = n ? "100%" : "0%";
+        return;
+      }
+      return updateProgressOriginal.apply(this, arguments);
+    };
+    updateProgress._revisaoWrapped = true;
+  }
+})();
+
+/* Exercícios antigos (completar frase): mesma regra das respostas de
+   múltipla escolha salvas para sempre. Envolve as funções globais do
+   index base sem reescrevê-las: startRound/nextEx restauram a marcação
+   salva da pergunta atual (placar inclui, exStats não conta de novo);
+   answerEx salva a escolha e tocar de novo na mesma opção desmarca,
+   desfazendo a contagem uma vez só. Sobrevive à reaplicação do pacote
+   porque mora aqui, no pacote-ui.js. */
+function aplicarRespostaSalvaExAntigo(){
+  if (typeof exRound === "undefined" || exFinished || exAnswered ||
+      !exRound.length || !exRound[exPos]) return false;
+  var q = exRound[exPos];
+  var salva = respostaSalva("ex" + q.i);
+  if (salva == null || q.options.indexOf(salva) === -1) return false;
+  exAnswered = true;
+  exChosen = salva;
+  exSrsSnap = {semSnapshot:true};
+  if (salva === EXERCISES[q.i][2]) exScore++;
+  else if (exWrong.indexOf(q.i) === -1) exWrong.push(q.i);
+  return true;
+}
+(function(){
+  if (typeof startRound === "function" && !startRound._respostasWrapped){
+    var startRoundOriginal = startRound;
+    startRound = function(){
+      var r = startRoundOriginal.apply(this, arguments);
+      aplicarRespostaSalvaExAntigo();
+      return r;
+    };
+    startRound._respostasWrapped = true;
+  }
+  if (typeof nextEx === "function" && !nextEx._respostasWrapped){
+    var nextExOriginal = nextEx;
+    nextEx = function(){
+      var r = nextExOriginal.apply(this, arguments);
+      if (aplicarRespostaSalvaExAntigo()) renderExercises();
+      return r;
+    };
+    nextEx._respostasWrapped = true;
+  }
+  if (typeof answerEx === "function" && !answerEx._respostasWrapped){
+    var answerExOriginal = answerEx;
+    answerEx = function(opt){
+      var q = exRound[exPos];
+      if (q && exAnswered && opt === exChosen){
+        var e = EXERCISES[q.i];
+        if (opt === e[2]){ exScore--; exStats.correct--; }
+        exStats.total--;
+        var w = exWrong.indexOf(q.i);
+        if (w !== -1) exWrong.splice(w, 1);
+        exAnswered = false; exChosen = null;
+        salvarResposta("ex" + q.i, null);
+        srsReverter("ex" + q.i, exSrsSnap);
+        exSrsSnap = null;
+        saveExStats();
+        updateProgress();
+        renderExercises();
+        return;
+      }
+      var r = answerExOriginal.apply(this, arguments);
+      if (q && exAnswered) salvarResposta("ex" + q.i, exChosen);
+      return r;
+    };
+    answerEx._respostasWrapped = true;
+  }
+})();
+
 /* Botão voltar para a capa (pedido do Matheus 2026-12-29) */
 (function(){
   if (document.getElementById("backCover")) return;
@@ -3460,20 +3848,11 @@ function setTab(tab){
     b.classList.toggle("active", on);
     b.setAttribute("aria-selected", on ? "true" : "false");
   });
+  /* sem banner explicativo (regra do Matheus 2026-12-30): só conteúdo.
+     Verbos/Conectivos mantêm o bloco de conteúdo de estudo da base. */
   $("explainVerbs").hidden = tab !== "verbs";
   $("explainConns").hidden = tab !== "conns";
-  $("explainEx").hidden = tab !== "ex";
-  var explains = {
-    vocab:"<b>Vocabulário essencial:</b> " + VOCAB.length.toLocaleString("pt-BR") + " palavras por temas e níveis (A1 a C2), incluindo Oficina e ferramentas. Use o seletor de nível, toque para ouvir, repita e marque as treinadas.",
-    frases:"<b>Frases prontas:</b> " + FRASES.length + " frases do dia a dia, por nível (A1 a C2), para escutar e repetir em voz alta.",
-    phrasal:"<b>Phrasal verbs:</b> os " + PHRASAL.length + " mais usados na conversa (get up, turn on, look for...), por nível (A1 a C2).",
-    gramatica:"<b>Gramática essencial:</b> " + GRAMATICA.length + " lições curtas e diretas, por nível (A1 a C2), com exemplos, erro comum e mini-treino.",
-    pronuncia:"<b>Pronúncia:</b> " + PRONUNCIA.length + " sons que brasileiro confunde, por nível (A1 a C2), lado a lado para ouvir a diferença.",
-    erros:"<b>Erros comuns:</b> " + ERROS.length + " falsos amigos e armadilhas de brasileiro, por nível (A1 a C2), com a forma certa.",
-    desafio:"<b>Desafio diário:</b> 10 perguntas por dia misturando tudo, com sequência de dias seguidos."
-  };
-  $("explainPacote").hidden = !explains[tab];
-  if (explains[tab]) $("explainPacoteText").innerHTML = explains[tab];
+  $("explainPacote").hidden = true;
   $("controlsWrap").hidden = !(tab === "verbs" || tab === "conns");
   $("catChips").classList.toggle("show", tab === "conns");
   $("search").placeholder = tab === "conns"
@@ -3507,7 +3886,7 @@ render();
 </script>
 <script>
 /* subir a versão a cada publicação (regra do Matheus) */
-const APP_VERSION = "2026.12.30.2";
+const APP_VERSION = "2026.12.30.3";
 document.querySelectorAll("[data-app-version]").forEach(function(el){ el.textContent = "Versão " + APP_VERSION; });
 </script>
 </body>
