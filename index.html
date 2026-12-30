@@ -351,6 +351,37 @@ footer.note{color:var(--muted);font-size:13px;text-align:center;line-height:1.6;
 .nivel-badge.nivel-Todos{border-color:var(--line);background:var(--card2);
   color:var(--muted)}
 footer.note{margin-top:4px}
+
+/* ===== Rolagem reta (2026-12-30): a página desce reto, sem deslizar
+   para o lado no iPhone. Causas corrigidas: grades 1fr sem minmax(0,..)
+   estouravam com palavra longa, textos sem quebra, e html/body sem trava
+   lateral. As barras de pílulas/chips continuam rolando na horizontal
+   por dentro, sem arrastar a página. ===== */
+html,body{overflow-x:hidden;overflow-x:clip;max-width:100%}
+body{position:relative;width:100%;overscroll-behavior-x:none;
+  -webkit-text-size-adjust:100%}
+#app{width:100%;overflow-x:hidden;overflow-x:clip}
+#cover{overflow:hidden;overflow:clip}
+img,svg,video,canvas{max-width:100%;height:auto}
+.forms{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}
+.sliders,.pron-grid,.niveis-grid,.dict-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.ex-options{grid-template-columns:minmax(0,1fr)}
+@media (min-width:560px){.ex-options{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.temas-grid{grid-template-columns:minmax(0,1fr)}
+@media (min-width:640px){.temas-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.slot,.nivel-row,.tema-card,.continuar-card,.card,.controls,.explain,
+.niveis-card,.conn-form,.ex-opt,.dict-chip{min-width:0;max-width:100%}
+.card-head,.top-row,.ex-head,.temas-head,.niveis-head,.nivel-row-top,
+.continuar-card,.tema-card{min-width:0}
+.verb-title,.progress-box,.ex-type,.ex-score,.temas-titulo,.niveis-titulo,
+.niveis-sub{min-width:0;overflow-wrap:anywhere}
+.form-btn,.conn-form .word,.conn-pt,.conn-ex,.ex-sentence,.ex-opt,
+.ex-feedback,.pacote-title,.pacote-text,.explain,.count-line,.ex-stats,
+.phon,.dict-chip,.erro-wrong,footer.note{overflow-wrap:anywhere}
+.tabs,.cat-chips,.nivel-chips{max-width:100%;overscroll-behavior-x:contain;
+  overscroll-behavior-y:none}
+.search,.slider input[type=range]{max-width:100%}
+.cover-wave{max-width:100%}
 </style>
 <!--/PACOTE-CSS-->
 </head>
@@ -3275,7 +3306,7 @@ render();
 </script>
 <script>
 /* subir a versão a cada publicação (regra do Matheus) */
-const APP_VERSION = "2026.12.29.7";
+const APP_VERSION = "2026.12.30.1";
 document.querySelectorAll("[data-app-version]").forEach(function(el){ el.textContent = "Versão " + APP_VERSION; });
 </script>
 </body>
