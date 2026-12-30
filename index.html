@@ -391,6 +391,21 @@ img,svg,video,canvas{max-width:100%;height:auto}
    para a fonética embaixo dela. */
 .slot .form-btn,.slot .phon{white-space:nowrap;overflow-wrap:normal;
   word-break:normal}
+
+/* ===== Palavra inteira em todos os cards (auditoria 2026-12-30) =====
+   Na Pronúncia, "uncomfortable" quebrava no meio. Mesma solução dos
+   Verbos onde faltar: palavra grande nunca quebra no meio (frase
+   quebra só entre palavras) e ajustarFontePalavras (pacote-ui.js)
+   diminui só a fonte até caber — vocabulário, frases, phrasal,
+   conectivos, erros, gramática, pronúncia, exercícios e desafio. */
+.conn-form .word{display:block;overflow-wrap:normal;word-break:normal}
+.conn-form .phon{overflow-wrap:normal;word-break:normal}
+.pron-grid .conn-form .word,.pron-grid .conn-form .phon{
+  white-space:nowrap;overflow-wrap:normal;word-break:normal}
+.pacote-title,.erro-wrong,.ex-opt,.dict-chip,.continuar-item,.tema-nome{
+  overflow-wrap:normal;word-break:normal}
+/* Gramática: marcar treinada no final da prática (2026-12-30) */
+.gramatica-treinada-fim{display:flex;justify-content:flex-end;margin-top:14px}
 </style>
 <!--/PACOTE-CSS-->
 </head>
@@ -921,7 +936,7 @@ function startRound(reviewIndexes){
     return {i:i, options:shuffle([EXERCISES[i][2]].concat(EXERCISES[i][3]))};
   });
   exPos = 0; exScore = 0; exWrong = [];
-  exAnswered = false; exChosen = null; exFinished = false;
+  exAnswered = false; exChosen = null; exFinished = false; exSrsSnap = null;
   exIsReview = !!reviewIndexes;
 }
 function exSentenceHTML(e, filled){
@@ -1057,13 +1072,12 @@ function renderExercises(){
     b.textContent = opt;
     b.dataset.option = opt;
     if (exAnswered){
-      b.disabled = true;
       if (opt === e[2]) b.classList.add("correct");
       else if (opt === exChosen) b.classList.add("wrong");
       else b.classList.add("dim");
-    } else {
-      b.addEventListener("click", function(){ answerEx(opt); });
     }
+    /* sem travar: tocar em outra opção troca a resposta */
+    b.addEventListener("click", function(){ answerEx(opt); });
     opts.appendChild(b);
   });
   card.appendChild(opts);
@@ -1089,14 +1103,25 @@ function renderExercises(){
   list.appendChild(card);
 }
 function answerEx(opt){
-  if (exAnswered) return;
   var e = EXERCISES[exRound[exPos].i];
+  var ok = opt === e[2];
+  if (!exAnswered){
+    exSrsSnap = srsSnapshot("ex" + exRound[exPos].i);
+    exStats.total++; /* respondidas conta uma vez por pergunta */
+    if (ok){ exScore++; exStats.correct++; }
+    else exWrong.push(exRound[exPos].i);
+  } else {
+    /* troca: pontuação reflete a resposta final, sem duplicar */
+    var okAntes = exChosen === e[2];
+    if (okAntes && !ok){ exScore--; exStats.correct--; }
+    if (!okAntes && ok){ exScore++; exStats.correct++; }
+    var wAntes = exWrong.indexOf(exRound[exPos].i);
+    if (ok && wAntes !== -1) exWrong.splice(wAntes, 1);
+    if (!ok && wAntes === -1) exWrong.push(exRound[exPos].i);
+  }
   exAnswered = true;
   exChosen = opt;
-  exStats.total++;
-  if (opt === e[2]){ exScore++; exStats.correct++; }
-  else exWrong.push(exRound[exPos].i);
-  srsRecord("ex" + exRound[exPos].i, opt === e[2]);
+  srsRecordFinal("ex" + exRound[exPos].i, exSrsSnap, ok);
   saveExStats();
   updateProgress();
   renderExercises();
@@ -1106,6 +1131,7 @@ function nextEx(){
   exPos++;
   exAnswered = false;
   exChosen = null;
+  exSrsSnap = null;
   if (exPos >= exRound.length){
     exFinished = true;
     if (!exIsReview && exRound.length === 10 && exScore > exStats.best){
@@ -1434,7 +1460,7 @@ function trainedBtn(sec, id){
   b.addEventListener("click", function(){ toggleTrained(sec, id, b); });
   return b;
 }
-function cardHead(num, cat, sec, id, nivel){
+function cardHead(num, cat, sec, id, nivel, semTreinado){
   var head = document.createElement("div");
   head.className = "card-head aba-card-head";
   var title = document.createElement("div");
@@ -1443,7 +1469,7 @@ function cardHead(num, cat, sec, id, nivel){
   title.querySelector(".conn-cat").textContent = cat || "";
   if (nivel) title.appendChild(nivelBadge(nivel));
   head.appendChild(title);
-  head.appendChild(trainedBtn(sec, id));
+  if (!semTreinado) head.appendChild(trainedBtn(sec, id));
   return head;
 }
 function exampleBox(en, pt){
@@ -1816,7 +1842,8 @@ function continuarSnapshotExAntigo(){
   var snap = {view:"old", mode:exMode, review:!!exIsReview,
     round:exRound.map(function(q){ return {i:q.i, options:q.options.slice()}; }),
     pos:exPos, score:exScore, wrong:exWrong.slice(),
-    answered:!!exAnswered, chosen:exChosen, finished:!!exFinished};
+    answered:!!exAnswered, chosen:exChosen, finished:!!exFinished,
+    srsSnap:exSrsSnap};
   var r = continuarRotuloExAntigo(snap);
   snap.label = r.item; snap.sub = r.sub;
   return snap;
@@ -1826,7 +1853,8 @@ function continuarSnapshotExNovo(){
   var snap = {view:"new", type:newEx.type, daily:!!newEx.daily, date:todayStr(),
     round:JSON.parse(JSON.stringify(newEx.round)),
     pos:newEx.pos, score:newEx.score, answered:!!newEx.answered,
-    chosen:newEx.chosen, finished:!!newEx.finished, built:newEx.built.slice()};
+    chosen:newEx.chosen, finished:!!newEx.finished, built:newEx.built.slice(),
+    srsSnap:newEx.srsSnap || null};
   var r = continuarRotuloExNovo(snap);
   snap.label = r.item; snap.sub = r.sub;
   return snap;
@@ -1961,7 +1989,9 @@ function larguraTexto(el, texto, fontePx){
     }
   }catch(e){}
   return texto.length * fontePx *
-    (el.classList.contains("form-btn") ? 0.58 : 0.50);
+    (el.classList.contains("form-btn") || el.classList.contains("word") ||
+     el.classList.contains("ex-opt") || el.classList.contains("pacote-title")
+      ? 0.58 : 0.50);
 }
 function ajustarFonteVerbos(){
   var vw = Math.min(window.innerWidth || 390, 760);
@@ -1993,11 +2023,72 @@ function ajustarFonteVerbos(){
     });
 }
 window.__ajustarFonteVerbos = ajustarFonteVerbos;
+/* Palavra inteira em TODOS os cards (auditoria 2026-12-30: na
+   Pronúncia, "uncomfortable" quebrava no meio; mesma solução dos
+   Verbos onde faltar — vocabulário, frases, phrasal, conectivos,
+   erros, gramática, pronúncia, exercícios e desafio). Palavra única
+   fica numa linha só (nowrap) diminuindo a fonte até caber; frase
+   quebra só entre palavras, e a fonte só diminui se a maior palavra
+   sozinha não couber. O desenho dos cards não muda. */
+function ajustarFontePalavras(){
+  var vw = Math.min(window.innerWidth || 390, 760);
+  var cardUtil = vw - 28 - 32; /* respiros do app + padding do card */
+  var alvos = "#list .conn-form .word, #list .conn-form .phon, " +
+    "#list .pacote-title, #list .erro-wrong, #list .ex-opt, " +
+    "#list .dict-chip, #list .continuar-item, #list .tema-nome";
+  document.querySelectorAll(alvos).forEach(function(el){
+    var texto = el.textContent.trim();
+    if (!texto || texto.indexOf("áudio em breve") !== -1) return;
+    el.style.fontSize = "";
+    var tokens = texto.split(/\s+/).filter(function(t){ return t !== "▶"; });
+    var umaLinha = tokens.length <= 1 ||
+      !!el.closest(".pron-grid");
+    el.style.whiteSpace = umaLinha ? "nowrap" : "normal";
+    var base;
+    if (el.classList.contains("word"))
+      base = el.closest(".pron-grid")
+        ? Math.min(24, Math.max(19, vw * 0.05))
+        : Math.min(28, Math.max(22, vw * 0.06));
+    else if (el.classList.contains("phon")) base = 16;
+    else if (el.classList.contains("pacote-title")) base = 22;
+    else if (el.classList.contains("erro-wrong")) base = 18;
+    else if (el.classList.contains("ex-opt")) base = 19;
+    else if (el.classList.contains("dict-chip")) base = 17;
+    else if (el.classList.contains("continuar-item")) base = 20;
+    else base = 19; /* tema-nome */
+    var disponivel;
+    if (el.clientWidth > 0){
+      disponivel = el.clientWidth;
+      if (el.classList.contains("ex-opt")) disponivel -= 32;
+      if (el.classList.contains("erro-wrong")) disponivel -= 30;
+      if (el.classList.contains("dict-chip")) disponivel -= 34;
+    } else if (el.closest(".pron-grid")) disponivel = (cardUtil - 10) / 2 - 24;
+    else if (el.classList.contains("ex-opt"))
+      disponivel = (vw >= 560 ? (cardUtil - 10) / 2 : cardUtil) - 32;
+    else if (el.classList.contains("dict-chip")) disponivel = cardUtil - 34;
+    else if (el.classList.contains("continuar-item")) disponivel = cardUtil - 48 - 14 - 28;
+    else disponivel = cardUtil - (el.classList.contains("word") ||
+      el.classList.contains("phon") ? 28 : 0);
+    if (disponivel <= 0) return;
+    var medir = umaLinha ? texto
+      : tokens.reduce(function(a, b){ return b.length > a.length ? b : a; }, "");
+    var largura = larguraTexto(el, medir, base);
+    if (largura > disponivel){
+      var tamanho = Math.max(11,
+        Math.floor(base * disponivel / largura * 2) / 2);
+      el.style.fontSize = tamanho + "px";
+    }
+  });
+}
+window.__ajustarFontePalavras = ajustarFontePalavras;
 var ajustarFonteTimer = null;
 window.addEventListener("resize", function(){
-  if (typeof activeTab === "undefined" || activeTab !== "verbs") return;
   clearTimeout(ajustarFonteTimer);
-  ajustarFonteTimer = setTimeout(ajustarFonteVerbos, 120);
+  ajustarFonteTimer = setTimeout(function(){
+    if (typeof activeTab !== "undefined" && activeTab === "verbs")
+      ajustarFonteVerbos();
+    ajustarFontePalavras();
+  }, 120);
 });
 function padronizarLayout(tab){
   if (padronizandoLayout || !tab) return;
@@ -2086,6 +2177,7 @@ function padronizarLayout(tab){
     });
     marcarAudioEmBreveBase(tab);
     if (tab === "verbs") ajustarFonteVerbos();
+    ajustarFontePalavras();
     document.querySelectorAll("#list .empty").forEach(function(empty){
       empty.classList.add("aba-empty");
       /* estado vazio das abas de lista: mesmo texto padrão (o de revisão
@@ -2208,6 +2300,8 @@ function irParaContinuar(tab){
         exPos = info.entry.pos; exScore = info.entry.score || 0;
         exWrong = (info.entry.wrong || []).slice();
         exAnswered = !!info.entry.answered; exChosen = info.entry.chosen;
+        exSrsSnap = ("srsSnap" in info.entry) ? info.entry.srsSnap
+          : (exAnswered ? {semSnapshot:true} : null);
         exFinished = !!info.entry.finished;
         renderExercises();
         destacarElemento($("ex-card"));
@@ -2219,6 +2313,8 @@ function irParaContinuar(tab){
         newEx.answered = !!info.entry.answered; newEx.chosen = info.entry.chosen;
         newEx.finished = !!info.entry.finished;
         newEx.built = (info.entry.built || []).slice();
+        newEx.srsSnap = ("srsSnap" in info.entry) ? info.entry.srsSnap
+          : (newEx.answered ? {semSnapshot:true} : null);
         renderNewEx();
         destacarElemento($("newex-card"));
       }
@@ -2500,7 +2596,9 @@ function pacoteCard(sec, it, i){
     card.appendChild(exampleBox(it[3], it[4]));
   } else if (sec === "gramatica"){
     card.id = "gramatica-card-" + i;
-    card.appendChild(cardHead(i + 1, "Gramática", sec, "g" + i, nivelDe(sec, i)));
+    /* pedido do Matheus (2026-12-30): marcar treinada no FINAL da
+       prática, não no começo; mesma chave g<i> de progresso */
+    card.appendChild(cardHead(i + 1, "Gramática", sec, "g" + i, nivelDe(sec, i), true));
     var h = document.createElement("div"); h.className = "pacote-title"; h.textContent = it.t;
     card.appendChild(h);
     var obj = document.createElement("p"); obj.className = "pacote-text";
@@ -2514,6 +2612,10 @@ function pacoteCard(sec, it, i){
     var et = document.createElement("div"); et.textContent = it.erro;
     erro.appendChild(et); card.appendChild(erro);
     card.appendChild(grammarQuiz(it, i));
+    var fimTreinada = document.createElement("div");
+    fimTreinada.className = "gramatica-treinada-fim";
+    fimTreinada.appendChild(trainedBtn(sec, "g" + i));
+    card.appendChild(fimTreinada);
   } else if (sec === "pronuncia"){
     card.id = "pronuncia-card-" + i;
     card.appendChild(cardHead(i + 1, "Pronúncia", sec, "s" + i, nivelDe(sec, i)));
@@ -2553,6 +2655,10 @@ function grammarQuiz(lesson, li){
   box.appendChild(q);
   var opts = document.createElement("div"); opts.className = "ex-options";
   var fb = document.createElement("div");
+  /* pode mudar a resposta depois de selecionada (2026-12-30): nada
+     trava, verde/vermelho + explicação acompanham a escolha atual e
+     o SRS vale pela resposta FINAL (snapshot de antes da 1ª resposta) */
+  var srsSnap = null, respondeu = false;
   lesson.treino.op.forEach(function(op, oi){
     var b = document.createElement("button");
     b.type = "button"; b.className = "ex-opt"; b.textContent = op;
@@ -2560,7 +2666,7 @@ function grammarQuiz(lesson, li){
     b.addEventListener("click", function(){
       var ok = oi === lesson.treino.a;
       opts.querySelectorAll("button").forEach(function(x, xi){
-        x.disabled = true;
+        x.classList.remove("correct", "wrong", "dim");
         if (xi === lesson.treino.a) x.classList.add("correct");
         else if (xi === oi) x.classList.add("wrong");
         else x.classList.add("dim");
@@ -2569,7 +2675,8 @@ function grammarQuiz(lesson, li){
       fb.innerHTML = '<div class="verdict">' + (ok ? "✓ Acertou!" : "✗ Errou") + "</div>";
       var why = document.createElement("div"); why.textContent = lesson.treino.why;
       fb.appendChild(why);
-      srsRecord("gram-" + li, ok);
+      if (!respondeu){ srsSnap = srsSnapshot("gram-" + li); respondeu = true; }
+      srsRecordFinal("gram-" + li, srsSnap, ok);
     });
     opts.appendChild(b);
   });
@@ -2603,6 +2710,25 @@ function srsRecord(key, ok){
   srs[key] = cur;
   saveJSON(LS_SRS, srs);
 }
+/* Trocar a resposta sem duplicar o agendamento: guarda o estado do
+   item antes da 1ª resposta da pergunta e, a cada troca, restaura
+   esse estado e registra uma única vez, pela resposta final. Formato
+   salvo igual ({step, due}); nenhuma chave nova. Snapshot null com
+   "semSnapshot" = pergunta retomada de retrato antigo (sem o estado
+   anterior): nesse caso não registra de novo, para não duplicar. */
+function srsSnapshot(key){
+  var srs = loadJSON(LS_SRS, {});
+  return srs[key] ? {step:srs[key].step, due:srs[key].due} : null;
+}
+function srsRecordFinal(key, snap, ok){
+  if (snap && snap.semSnapshot) return;
+  var srs = loadJSON(LS_SRS, {});
+  if (snap) srs[key] = {step:snap.step, due:snap.due};
+  else delete srs[key];
+  saveJSON(LS_SRS, srs);
+  srsRecord(key, ok);
+}
+var exSrsSnap = null; /* snapshot da pergunta atual dos exercícios antigos */
 function srsDue(){
   var srs = loadJSON(LS_SRS, {}), today = todayStr(), out = [];
   Object.keys(srs).forEach(function(k){ if (srs[k].due <= today) out.push(k); });
@@ -2611,7 +2737,7 @@ function srsDue(){
 
 /* ---------- exercícios novos ---------- */
 var newEx = {type:"translate", round:[], pos:0, score:0, answered:false, chosen:null,
-             finished:false, built:[], daily:false};
+             finished:false, built:[], daily:false, srsSnap:null};
 function seededRandom(seed){
   var s = seed % 2147483647;
   if (s <= 0) s += 2147483646;
@@ -2715,6 +2841,7 @@ function startNewRound(type, daily){
   newEx.type = type; newEx.daily = !!daily;
   newEx.round = []; newEx.pos = 0; newEx.score = 0;
   newEx.answered = false; newEx.chosen = null; newEx.finished = false; newEx.built = [];
+  newEx.srsSnap = null;
   if (type === "review"){
     var due = srsDue();
     due.slice(0, 10).forEach(function(k){
@@ -2878,14 +3005,14 @@ function renderNewEx(){
       seenCount[w] = (seenCount[w] || 0) + 1;
       var b = document.createElement("button");
       b.type = "button"; b.className = "dict-chip"; b.textContent = w;
-      if (seenCount[w] <= (usedCount[w] || 0) || newEx.answered) b.disabled = true;
+      if (seenCount[w] <= (usedCount[w] || 0)) b.disabled = true;
       b.addEventListener("click", function(){
         newEx.built.push(w); renderNewEx();
       });
       chips.appendChild(b);
     });
     card.appendChild(chips);
-    if (!newEx.answered){
+    { /* mesmo depois de conferir dá para apagar e conferir de novo */
       var row = document.createElement("div"); row.className = "dict-row";
       var undo = document.createElement("button");
       undo.type = "button"; undo.className = "btn-review"; undo.textContent = "Apagar última";
@@ -2907,13 +3034,12 @@ function renderNewEx(){
       b.type = "button"; b.className = "ex-opt"; b.textContent = op;
       b.dataset.option = op;
       if (newEx.answered){
-        b.disabled = true;
         if (op === q.correct) b.classList.add("correct");
         else if (op === newEx.chosen) b.classList.add("wrong");
         else b.classList.add("dim");
-      } else {
-        b.addEventListener("click", function(){ answerNew(op); });
       }
+      /* sem travar: tocar em outra opção troca a resposta */
+      b.addEventListener("click", function(){ answerNew(op); });
       opts.appendChild(b);
     });
     card.appendChild(opts);
@@ -2936,22 +3062,28 @@ function renderNewEx(){
   padronizarLayout(activeTab);
 }
 function answerNew(chosen){
-  if (newEx.answered) return;
   var q = newEx.round[newEx.pos];
+  var ok = chosen === q.correct;
+  if (!newEx.answered){
+    newEx.srsSnap = srsSnapshot(q.key);
+    exStats.total++; /* respondidas conta uma vez por pergunta */
+    if (ok){ newEx.score++; exStats.correct++; }
+  } else {
+    /* troca: pontuação reflete a resposta final, sem duplicar */
+    var okAntes = newEx.chosen === q.correct;
+    if (okAntes && !ok){ newEx.score--; exStats.correct--; }
+    if (!okAntes && ok){ newEx.score++; exStats.correct++; }
+  }
   newEx.answered = true;
   newEx.chosen = chosen;
-  var ok = chosen === q.correct;
-  if (ok) newEx.score++;
-  srsRecord(q.key, ok);
-  exStats.total++;
-  if (ok) exStats.correct++;
+  srsRecordFinal(q.key, newEx.srsSnap, ok);
   saveExStats();
   renderNewEx();
 }
 function nextNew(){
   if (!newEx.answered) return;
   newEx.pos++;
-  newEx.answered = false; newEx.chosen = null; newEx.built = [];
+  newEx.answered = false; newEx.chosen = null; newEx.built = []; newEx.srsSnap = null;
   if (newEx.pos >= newEx.round.length){
     newEx.finished = true;
     if (newEx.daily) completeDaily(newEx.score);
@@ -3375,7 +3507,7 @@ render();
 </script>
 <script>
 /* subir a versão a cada publicação (regra do Matheus) */
-const APP_VERSION = "2026.12.30.1";
+const APP_VERSION = "2026.12.30.2";
 document.querySelectorAll("[data-app-version]").forEach(function(el){ el.textContent = "Versão " + APP_VERSION; });
 </script>
 </body>
