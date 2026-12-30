@@ -382,6 +382,15 @@ img,svg,video,canvas{max-width:100%;height:auto}
   overscroll-behavior-y:none}
 .search,.slider input[type=range]{max-width:100%}
 .cover-wave{max-width:100%}
+
+/* ===== Verbos: palavra inteira em uma linha (2026-12-30) =====
+   Pedido do Matheus: as formas quebravam no meio por não caberem na
+   coluna. Desenho do card igual (3 colunas); a palavra nunca quebra e
+   ajustarFonteVerbos (pacote-ui.js) diminui só a fonte da palavra
+   grande, o suficiente para caber inteira na coluna. Vale também
+   para a fonética embaixo dela. */
+.slot .form-btn,.slot .phon{white-space:nowrap;overflow-wrap:normal;
+  word-break:normal}
 </style>
 <!--/PACOTE-CSS-->
 </head>
@@ -1931,6 +1940,65 @@ function atualizarSeletorBase(tab){
    nível movidos para a caixa de controles padrão (modos > Nível, igual aos
    tipos novos e ao desafio). Idempotente: pode rodar a cada render/clique. */
 var padronizandoLayout = false;
+/* Verbos: palavra inteira em uma linha (pedido do Matheus 2026-12-30:
+   "se a palavra for grande é só diminuir um pouco para caber").
+   Desenho do card igual, 3 colunas; o CSS põe nowrap na forma e na
+   fonética, e aqui só a fonte da palavra que não couber diminui, na
+   medida exata (canvas mede o texto; sem canvas/largura, estima pela
+   largura da tela). Palavra curta fica no tamanho de sempre. */
+var ajustarFonteCtx = null, ajustarFonteSemCanvas = false;
+function larguraTexto(el, texto, fontePx){
+  try{
+    if (!ajustarFonteCtx && !ajustarFonteSemCanvas){
+      ajustarFonteCtx = document.createElement("canvas").getContext("2d");
+      if (!ajustarFonteCtx) ajustarFonteSemCanvas = true;
+    }
+    if (ajustarFonteCtx){
+      var cs = window.getComputedStyle(el);
+      ajustarFonteCtx.font = (cs.fontWeight || "400") + " " + fontePx +
+        "px " + (cs.fontFamily || "sans-serif");
+      return ajustarFonteCtx.measureText(texto).width;
+    }
+  }catch(e){}
+  return texto.length * fontePx *
+    (el.classList.contains("form-btn") ? 0.58 : 0.50);
+}
+function ajustarFonteVerbos(){
+  var vw = Math.min(window.innerWidth || 390, 760);
+  /* largura útil da coluna sem medição real: tela - respiros do app
+     (14+14) - padding do card (16+16) - vãos (8+8), dividido por 3,
+     menos o padding da caixinha da forma (6+6) */
+  var colunaEstimada = (vw - 28 - 32 - 16) / 3 - 12;
+  document.querySelectorAll("#list .slot .form-btn, #list .slot .phon")
+    .forEach(function(el){
+      var texto = el.textContent.trim();
+      if (!texto) return;
+      if (texto.indexOf("áudio em breve") !== -1){
+        el.style.whiteSpace = "normal"; return;
+      }
+      el.style.whiteSpace = "";
+      el.style.fontSize = "";
+      var ehBotao = el.classList.contains("form-btn");
+      var base = ehBotao
+        ? Math.min(22, Math.max(17, vw * 0.05)) : 14;
+      var disponivel = el.clientWidth > 0
+        ? el.clientWidth - (ehBotao ? 4 : 0) : colunaEstimada;
+      if (disponivel <= 0) return;
+      var largura = larguraTexto(el, texto, base);
+      if (largura > disponivel){
+        var tamanho = Math.max(ehBotao ? 10 : 8,
+          Math.floor(base * disponivel / largura * 2) / 2);
+        el.style.fontSize = tamanho + "px";
+      }
+    });
+}
+window.__ajustarFonteVerbos = ajustarFonteVerbos;
+var ajustarFonteTimer = null;
+window.addEventListener("resize", function(){
+  if (typeof activeTab === "undefined" || activeTab !== "verbs") return;
+  clearTimeout(ajustarFonteTimer);
+  ajustarFonteTimer = setTimeout(ajustarFonteVerbos, 120);
+});
 function padronizarLayout(tab){
   if (padronizandoLayout || !tab) return;
   padronizandoLayout = true;
@@ -2017,6 +2085,7 @@ function padronizarLayout(tab){
       b.classList.add("aba-trained");
     });
     marcarAudioEmBreveBase(tab);
+    if (tab === "verbs") ajustarFonteVerbos();
     document.querySelectorAll("#list .empty").forEach(function(empty){
       empty.classList.add("aba-empty");
       /* estado vazio das abas de lista: mesmo texto padrão (o de revisão
